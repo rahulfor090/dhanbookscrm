@@ -17,7 +17,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 * environments.
 *
 */
-define('APP_BASE_URL', 'http://localhost/perfex_crm/');
+define('APP_BASE_URL_DEFAULT', 'http://localhost/perfex_crm/');
 
 /*
 * --------------------------------------------------------------------------
@@ -38,22 +38,22 @@ define('APP_ENC_KEY', '6c4d3b0b4f2c1932775f2e04b1f31f1b');
  * Database Credentials
  * The hostname of your database server
  */
-define('APP_DB_HOSTNAME', 'localhost');
+define('APP_DB_HOSTNAME_DEFAULT', 'localhost');
 
 /**
  * The username used to connect to the database
  */
-define('APP_DB_USERNAME', 'root');
+define('APP_DB_USERNAME_DEFAULT', 'root');
 
 /**
  * The password used to connect to the database
  */
-define('APP_DB_PASSWORD', '');
+define('APP_DB_PASSWORD_DEFAULT', '');
 
 /**
  * The name of the database you want to connect to
  */
-define('APP_DB_NAME', 'perfex_new');
+define('APP_DB_NAME_DEFAULT', 'perfex_new');
 
 /**
  * @since  2.3.0
@@ -80,9 +80,13 @@ define('APP_DB_COLLATION', 'utf8mb4_unicode_ci');
  */
 define('SESS_DRIVER', 'database');
 define('SESS_SAVE_PATH', 'sessions');
-define('APP_SESSION_COOKIE_SAME_SITE', 'Lax');
+define('APP_SESSION_COOKIE_SAME_SITE_DEFAULT', 'Lax');
 
 /**
  * Enables CSRF Protection
  */
-define('APP_CSRF_PROTECTION', true);
+define('APP_CSRF_PROTECTION', true);//perfex-saas:start:app-config.php
+//dont remove/change above line
+require_once(FCPATH.'modules/perfex_saas/config/app-config.php');
+//dont remove/change below line
+//perfex-saas:end:app-config.php
