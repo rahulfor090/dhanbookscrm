@@ -1,0 +1,157 @@
+<?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= e($title ?? 'Dhan Books — Cloud Accounting & Business Management'); ?></title>
+    <meta name="description" content="<?= e($description ?? 'Simplify your business with Dhan Books — complete accounting, invoicing, CRM, and business management platform.'); ?>">
+    <link rel="icon" type="image/png" href="<?= e(dhanbooks_favicon_url()); ?>">
+    <link rel="apple-touch-icon" href="<?= e(dhanbooks_logo_url()); ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= base_url('assets/plugins/font-awesome/css/all.min.css'); ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/dhanbooks-website.css'); ?>?v=1.0">
+</head>
+<body class="db-site">
+
+<header class="db-header" id="db-header">
+    <div class="db-container">
+        <div class="db-nav-inner">
+            <a href="<?= site_url(); ?>" class="db-brand">
+                <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo">
+                <span class="db-brand-text">Dhan <span>Books</span></span>
+            </a>
+
+            <ul class="db-nav-links">
+                <li class="db-nav-item">
+                    <a href="<?= site_url(); ?>" class="db-nav-link <?= ($current_nav ?? '') === 'home' ? 'is-active' : ''; ?>">Home</a>
+                </li>
+
+                <li class="db-nav-item has-dropdown">
+                    <button type="button" class="db-nav-link <?= ($current_nav ?? '') === 'solutions' ? 'is-active' : ''; ?>">
+                        Solutions <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="db-dropdown db-mega-dropdown">
+                        <?php foreach ($solutions_by_category as $cat_name => $cat_items) { ?>
+                        <div>
+                            <h5 class="db-dd-cat-title"><?= e($cat_name); ?></h5>
+                            <?php foreach ($cat_items as $sol) { ?>
+                            <a href="<?= site_url('solutions/' . $sol['slug']); ?>" class="db-dd-link">
+                                <span class="db-dd-icon"><i class="<?= e($sol['icon']); ?>"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;"><?= e($sol['title']); ?></span>
+                                    <span class="db-dd-sub" style="display:block;"><?= e(mb_strimwidth($sol['short_desc'], 0, 56, '...')); ?></span>
+                                </span>
+                            </a>
+                            <?php } ?>
+                        </div>
+                        <?php } ?>
+                        <div class="db-dd-footer">
+                            <span style="color:#64748B;">All modules powered by your live Perfex CRM engine.</span>
+                            <a href="<?= site_url('solutions'); ?>" style="color:#0B3558; font-weight:700;">
+                                View All <?= count($solutions_catalog); ?> Solutions <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+
+                <li class="db-nav-item has-dropdown">
+                    <button type="button" class="db-nav-link <?= ($current_nav ?? '') === 'resources' ? 'is-active' : ''; ?>">
+                        Resources <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="db-dropdown db-simple-dropdown">
+                        <a href="<?= site_url('resources/blog'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-regular fa-newspaper"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Blog</span>
+                                <span class="db-dd-sub" style="display:block;">Accounting, GST &amp; growth articles</span>
+                            </span>
+                        </a>
+                        <a href="<?= site_url('resources/help-center'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-solid fa-book-open"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Help Center</span>
+                                <span class="db-dd-sub" style="display:block;">Documentation &amp; Knowledge Base</span>
+                            </span>
+                        </a>
+                        <a href="<?= site_url('resources/faqs'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-regular fa-circle-question"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">FAQs</span>
+                                <span class="db-dd-sub" style="display:block;">Answers to common questions</span>
+                            </span>
+                        </a>
+                    </div>
+                </li>
+
+                <li class="db-nav-item">
+                    <a href="<?= site_url('pricing'); ?>" class="db-nav-link <?= ($current_nav ?? '') === 'pricing' ? 'is-active' : ''; ?>">Pricing</a>
+                </li>
+            </ul>
+
+            <div class="db-nav-actions">
+                <?php if (is_staff_logged_in()) { ?>
+                    <a href="<?= admin_url(); ?>" class="db-btn db-btn-ghost db-btn-sm">
+                        <i class="fa-solid fa-gauge-high"></i> Admin Panel
+                    </a>
+                <?php } elseif (is_client_logged_in()) { ?>
+                    <a href="<?= site_url('clients'); ?>" class="db-btn db-btn-ghost db-btn-sm">
+                        <i class="fa-solid fa-building"></i> Client Portal
+                    </a>
+                <?php } else { ?>
+                    <a href="<?= admin_url('authentication'); ?>" class="db-btn db-btn-ghost db-btn-sm">
+                        Login
+                    </a>
+                <?php } ?>
+                <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold db-btn-sm">
+                    Register <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <button type="button" class="db-mobile-toggle" id="db-mobile-toggle" aria-label="Toggle Menu" aria-expanded="false">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="db-mobile-menu" id="db-mobile-menu">
+        <div class="db-mobile-group">
+            <a href="<?= site_url(); ?>" class="db-mobile-trigger">Home</a>
+        </div>
+        <div class="db-mobile-group">
+            <button type="button" class="db-mobile-trigger">
+                Solutions <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="db-mobile-sub">
+                <a href="<?= site_url('solutions'); ?>" style="font-weight:700; color:#0B3558;">All Solutions Overview</a>
+                <?php foreach ($solutions_catalog as $sol) { ?>
+                <a href="<?= site_url('solutions/' . $sol['slug']); ?>"><?= e($sol['title']); ?></a>
+                <?php } ?>
+            </div>
+        </div>
+        <div class="db-mobile-group">
+            <button type="button" class="db-mobile-trigger">
+                Resources <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="db-mobile-sub">
+                <a href="<?= site_url('resources/blog'); ?>">Blog</a>
+                <a href="<?= site_url('resources/help-center'); ?>">Help Center</a>
+                <a href="<?= site_url('resources/faqs'); ?>">FAQs</a>
+            </div>
+        </div>
+        <div class="db-mobile-group">
+            <a href="<?= site_url('pricing'); ?>" class="db-mobile-trigger">Pricing</a>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <a href="<?= is_staff_logged_in() ? admin_url() : admin_url('authentication'); ?>" class="db-btn db-btn-outline" style="flex:1;">
+                <?= is_staff_logged_in() ? 'Admin Panel' : 'Login'; ?>
+            </a>
+            <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold" style="flex:1;">
+                Register
+            </a>
+        </div>
+    </div>
+</header>

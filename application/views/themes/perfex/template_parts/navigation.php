@@ -10,11 +10,26 @@
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
             </button>
+            <?php if (dhanbooks_is_public_saas_site()) { ?>
+            <a href="<?= site_url(); ?>" class="navbar-brand logo">
+                <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo">
+                <span>Dhan <span style="color:#0D9488;">Books</span></span>
+            </a>
+            <?php } else { ?>
             <?php get_dark_company_logo('', 'navbar-brand logo'); ?>
+            <?php } ?>
         </div>
         <!-- Collect the nav links, forms, and other content for toggling -->
         <div class="collapse navbar-collapse" id="theme-navbar-collapse">
             <ul class="nav navbar-nav navbar-right">
+                <?php if (dhanbooks_is_public_saas_site() && !is_client_logged_in()) { ?>
+                <li><a href="<?= site_url(); ?>">Home</a></li>
+                <li><a href="<?= site_url('solutions'); ?>">Solutions</a></li>
+                <li><a href="<?= site_url('resources/blog'); ?>">Resources</a></li>
+                <li><a href="<?= site_url('pricing'); ?>">Pricing</a></li>
+                <li><a href="<?= admin_url('authentication'); ?>">Login</a></li>
+                <li><a href="<?= site_url('authentication/register'); ?>" style="color:#0B3558; font-weight:800;">Register</a></li>
+                <?php } ?>
                 <?php hooks()->do_action('customers_navigation_start'); ?>
                 <?php foreach ($menu as $item_id => $item) { ?>
                 <li class="customers-nav-item-<?= e($item_id); ?><?= $item['href'] === current_full_url() ? ' active' : ''; ?>"

@@ -1,15 +1,16 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
-<div class="mtop40">
+<div class="mtop40 mbot40">
     <div class="col-md-4 col-md-offset-4 text-center">
-        <h1 class="tw-font-bold mbot20 login-heading">
-            <?= _l(get_option('allow_registration') == 1 ? 'clients_login_heading_register' : 'clients_login_heading_no_register');
-?>
+        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo"
+            style="width:66px; height:66px; border-radius:50%; object-fit:cover; margin:0 auto 12px; display:block; border:2px solid #0B3558;">
+        <h1 class="tw-font-bold mbot20 login-heading" style="color:#0B3558; font-size:24px;">
+            <?= _l(get_option('allow_registration') == 1 ? 'clients_login_heading_register' : 'clients_login_heading_no_register'); ?>
         </h1>
     </div>
     <div class="col-md-4 col-md-offset-4 col-sm-8 col-sm-offset-2">
         <?= form_open($this->uri->uri_string(), ['class' => 'login-form']); ?>
         <?php hooks()->do_action('clients_login_form_start'); ?>
-        <div class="panel_s">
+        <div class="panel_s db-portal-card">
             <div class="panel-body">
 
                 <?php if (! is_language_disabled()) { ?>
@@ -61,12 +62,12 @@
                 </div>
 
                 <div class="form-group tw-mt-6">
-                    <button type="submit" class="btn btn-primary btn-block">
+                    <button type="submit" class="btn btn-primary btn-block db-btn-navy">
                         <?= _l('clients_login_login_string'); ?>
                     </button>
                     <?php if (get_option('allow_registration') == 1) { ?>
                     <a href="<?= site_url('authentication/register'); ?>"
-                        class="btn btn-default btn-block">
+                        class="btn btn-default btn-block db-btn-gold" style="margin-top:10px;">
                         <?= _l('clients_register_string'); ?>
                     </a>
                     <?php } ?>

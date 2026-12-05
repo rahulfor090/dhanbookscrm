@@ -17,7 +17,13 @@ defined('BASEPATH') or exit('No direct script access allowed');
 * environments.
 *
 */
-define('APP_BASE_URL_DEFAULT', 'http://localhost/perfex_crm/');
+if (isset($_SERVER['HTTP_HOST'], $_SERVER['SCRIPT_NAME'])) {
+    $_db_scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $_db_dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+    define('APP_BASE_URL_DEFAULT', $_db_scheme . '://' . $_SERVER['HTTP_HOST'] . ($_db_dir !== '' ? $_db_dir : '') . '/');
+} else {
+    define('APP_BASE_URL_DEFAULT', 'http://localhost/dhanbooks/');
+}
 
 /*
 * --------------------------------------------------------------------------
