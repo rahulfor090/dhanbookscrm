@@ -5,7 +5,11 @@
     <div class="tw-max-w-md tw-mx-auto tw-pt-24 authentication-form-wrapper tw-relative tw-z-20">
 
         <div class="company-logo text-center">
+            <?php if (dhanbooks_is_public_saas_site()) { ?>
+            <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks" style="background:#FFFFFF; padding:8px 14px; border-radius:10px; max-height:58px; width:auto;">
+            <?php } else { ?>
             <?= get_dark_company_logo(); ?>
+            <?php } ?>
         </div>
 
         <h1 class="tw-text-2xl tw-text-neutral-800 text-center tw-font-semibold tw-mb-5">

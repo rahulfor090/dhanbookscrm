@@ -1,7 +1,7 @@
 <?php
 
 defined('BASEPATH') or exit('No direct script access allowed');
-define('APP_MINIMUM_REQUIRED_PHP_VERSION', '8.1');
+defined('APP_MINIMUM_REQUIRED_PHP_VERSION') or define('APP_MINIMUM_REQUIRED_PHP_VERSION', '8.1');
 
 if (file_exists(APPPATH . 'config/app-config.php')) {
     if (version_compare(PHP_VERSION, APP_MINIMUM_REQUIRED_PHP_VERSION) === -1) {
@@ -28,9 +28,11 @@ if (file_exists(APPPATH . 'config/app-config.php')) {
  *
  * @return string
  */
-function db_prefix()
-{
-    return defined('APP_DB_PREFIX') ? APP_DB_PREFIX : 'tbl';
+if (!function_exists('db_prefix')) {
+    function db_prefix()
+    {
+        return defined('APP_DB_PREFIX') ? APP_DB_PREFIX : 'tbl';
+    }
 }
 /*
 |--------------------------------------------------------------------------
@@ -49,6 +51,16 @@ function db_prefix()
 |
 */
 
+if (!defined('APP_BASE_URL')) {
+    if (defined('APP_BASE_URL_DEFAULT')) {
+        define('APP_BASE_URL', APP_BASE_URL_DEFAULT);
+    } elseif (isset($_SERVER['HTTP_HOST'])) {
+        $_cfg_scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        define('APP_BASE_URL', $_cfg_scheme . '://' . $_SERVER['HTTP_HOST'] . '/');
+    } else {
+        define('APP_BASE_URL', '');
+    }
+}
 $config['base_url'] = APP_BASE_URL;
 
 /*
@@ -344,7 +356,7 @@ $config['cache_query_string'] = false;
 | http://codeigniter.com/user_guide/libraries/encryption.html
 |
 */
-$config['encryption_key'] = APP_ENC_KEY;
+$config['encryption_key'] = defined('APP_ENC_KEY') ? APP_ENC_KEY : '';
 
 /*
 |--------------------------------------------------------------------------
@@ -584,5 +596,5 @@ if (defined('APP_MEMORY_LIMIT')) {
  * Do not change this code
  */
 $config['modules_locations'] = [
-    APP_MODULES_PATH => '../../modules/',
+    (defined('APP_MODULES_PATH') ? APP_MODULES_PATH : FCPATH . 'modules/') => '../../modules/',
 ];

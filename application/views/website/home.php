@@ -348,5 +348,12 @@
                 </a>
             </div>
         </div>
+        <div style="margin-top:22px; display:flex; justify-content:center; flex-wrap:wrap; gap:20px; font-size:0.88rem; color:#64748B;">
+            <a href="<?= site_url('privacy-policy'); ?>" style="font-weight:600; color:#0B3558;">Privacy Policy</a>
+            <span>&middot;</span>
+            <a href="<?= site_url('terms-and-conditions'); ?>" style="font-weight:600; color:#0B3558;">Terms &amp; Conditions</a>
+            <span>&middot;</span>
+            <a href="<?= site_url('refund-and-cancellation-policy'); ?>" style="font-weight:600; color:#0B3558;">Refund &amp; Cancellation Policy</a>
+        </div>
     </div>
 </section>

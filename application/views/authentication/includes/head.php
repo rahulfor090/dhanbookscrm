@@ -65,21 +65,20 @@
     }
 
     .db-auth-logo-row {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 12px;
-        font-weight: 800;
-        font-size: 1.35rem;
-        color: #FFFFFF;
+        background: #FFFFFF;
+        padding: 10px 16px;
+        border-radius: 12px;
         text-decoration: none !important;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
     }
 
     .db-auth-logo-row img {
-        width: 52px;
-        height: 52px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 2px solid rgba(245, 196, 67, 0.6);
+        height: 44px;
+        width: auto;
+        max-width: 210px;
+        object-fit: contain;
     }
 
     .db-auth-form-pane {
@@ -125,8 +124,9 @@
     .company-logo img {
         margin: 0 auto;
         display: block;
-        max-height: 76px;
-        border-radius: 50%;
+        max-height: 60px;
+        width: auto;
+        border-radius: 10px;
     }
 
     @media (max-width: 820px) {

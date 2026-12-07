@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
 <div class="col-md-10 col-md-offset-1 mtop20 mbot20">
     <div style="text-align:center; margin-bottom:26px;">
-        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo"
-            style="width:70px; height:70px; border-radius:50%; object-fit:cover; margin:0 auto 12px; display:block; border:2px solid #0B3558;">
+        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks — Powerful Accounting Platform"
+            style="height:56px; width:auto; max-width:260px; object-fit:contain; margin:0 auto 14px; display:block; background:#FFFFFF; padding:8px 16px; border-radius:12px; border:1px solid #E2E8F0; box-shadow:0 4px 12px rgba(11,53,88,0.08);">
         <h1 class="tw-font-bold register-heading" style="color:#0B3558; margin:0 0 6px; font-size:28px;">
             <?= _l('clients_register_heading'); ?> &mdash; Dhan Books
         </h1>

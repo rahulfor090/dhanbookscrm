@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
 <div class="mtop40 mbot40">
     <div class="col-md-4 col-md-offset-4 text-center">
-        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo"
-            style="width:66px; height:66px; border-radius:50%; object-fit:cover; margin:0 auto 12px; display:block; border:2px solid #0B3558;">
+        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks — Powerful Accounting Platform"
+            style="height:52px; width:auto; max-width:240px; object-fit:contain; margin:0 auto 14px; display:block; background:#FFFFFF; padding:8px 14px; border-radius:12px; border:1px solid #E2E8F0; box-shadow:0 4px 12px rgba(11,53,88,0.08);">
         <h1 class="tw-font-bold mbot20 login-heading" style="color:#0B3558; font-size:24px;">
             <?= _l(get_option('allow_registration') == 1 ? 'clients_login_heading_register' : 'clients_login_heading_no_register'); ?>
         </h1>

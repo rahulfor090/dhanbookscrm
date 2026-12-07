@@ -61,7 +61,7 @@ img { max-width: 100%; display: block; }
 .db-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   font-weight: 800;
   font-size: 1.25rem;
   color: var(--db-navy);
@@ -69,11 +69,12 @@ img { max-width: 100%; display: block; }
   flex-shrink: 0;
 }
 .db-brand img {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(11, 53, 88, 0.12);
+  height: 46px !important;
+  width: auto !important;
+  max-width: 210px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  object-fit: contain !important;
 }
 .db-brand-text span { color: var(--db-teal); }
 

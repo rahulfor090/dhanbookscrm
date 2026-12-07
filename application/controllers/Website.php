@@ -201,4 +201,14 @@ class Website extends App_Controller
         ];
         $this->render('faqs', $data);
     }
+
+    public function refund_policy()
+    {
+        $data = [
+            'title'       => 'Refund and Cancellation Policy — Dhan Books',
+            'description' => 'Read the Dhan Books subscription cancellation, trial, and refund policy.',
+            'current_nav' => 'home',
+        ];
+        $this->render('refund_policy', $data);
+    }
 }

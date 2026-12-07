@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/plugins/font-awesome/css/all.min.css'); ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/dhanbooks-website.css'); ?>?v=1.0">
+    <link rel="stylesheet" href="<?= base_url('assets/css/dhanbooks-website.css'); ?>?v=<?= @filemtime(FCPATH . 'assets/css/dhanbooks-website.css') ?: '2.1'; ?>">
 </head>
 <body class="db-site">
 
@@ -21,8 +21,7 @@
     <div class="db-container">
         <div class="db-nav-inner">
             <a href="<?= site_url(); ?>" class="db-brand">
-                <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo">
-                <span class="db-brand-text">Dhan <span>Books</span></span>
+                <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks — Powerful Accounting Platform" style="height:46px; width:auto; max-width:210px; border-radius:6px; border:0; object-fit:contain;">
             </a>
 
             <ul class="db-nav-links">

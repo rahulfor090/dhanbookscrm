@@ -18,5 +18,6 @@ if (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) {
     $route['resources/help-center/category/(:any)']     = 'website/help_category/$1';
     $route['resources/help-center/article/(:any)']      = 'website/help_article/$1';
     $route['resources/faqs']                            = 'website/faqs';
+    $route['refund-and-cancellation-policy']            = 'website/refund_policy';
     $route['admin/website_content']                     = 'admin/website_content/blogs';
 }

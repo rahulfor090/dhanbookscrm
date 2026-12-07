@@ -5,7 +5,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 if (!function_exists('dhanbooks_logo_url')) {
     function dhanbooks_logo_url()
     {
-        return base_url('assets/images/dhanbooks-logo.jpg');
+        $v = @filemtime(FCPATH . 'assets/images/dhanbooks-logo.jpg') ?: '3';
+        return base_url('assets/images/dhanbooks-logo.jpg') . '?v=' . $v;
     }
 }
 
@@ -13,9 +14,10 @@ if (!function_exists('dhanbooks_favicon_url')) {
     function dhanbooks_favicon_url()
     {
         if (file_exists(FCPATH . 'assets/images/dhanbooks-favicon.png')) {
-            return base_url('assets/images/dhanbooks-favicon.png');
+            $v = @filemtime(FCPATH . 'assets/images/dhanbooks-favicon.png') ?: '3';
+            return base_url('assets/images/dhanbooks-favicon.png') . '?v=' . $v;
         }
-        return base_url('assets/images/dhanbooks-logo.jpg');
+        return dhanbooks_logo_url();
     }
 }
 
@@ -25,6 +27,70 @@ if (!function_exists('dhanbooks_is_public_saas_site')) {
         return !function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant();
     }
 }
+
+hooks()->add_filter('admin_header_logo_url', function ($url) {
+    if (dhanbooks_is_public_saas_site() && empty($url)) {
+        return dhanbooks_logo_url();
+    }
+    return $url;
+});
+
+hooks()->add_filter('pdf_logo_url', function ($logoImage) {
+    if (dhanbooks_is_public_saas_site() && empty($logoImage)) {
+        $localPath = FCPATH . 'assets/images/dhanbooks-logo.jpg';
+        if (file_exists($localPath)) {
+            $width = get_option('pdf_logo_width');
+            if ($width == '') {
+                $width = 140;
+            }
+            return '<img width="' . e($width) . 'px" src="' . $localPath . '">';
+        }
+    }
+    return $logoImage;
+});
+
+hooks()->add_action('app_admin_head', function () {
+    if (dhanbooks_is_public_saas_site()) {
+        echo '<link rel="icon" type="image/png" href="' . e(dhanbooks_favicon_url()) . '">';
+        echo '<link rel="preconnect" href="https://fonts.googleapis.com">';
+        echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
+        echo '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
+    }
+});
+
+hooks()->add_action('app_admin_assets_added', function () {
+    if (dhanbooks_is_public_saas_site()) {
+        $CI = &get_instance();
+        $cssV = @filemtime(FCPATH . 'assets/css/dhanbooks-admin.css') ?: '2.1';
+        $jsV  = @filemtime(FCPATH . 'assets/js/dhanbooks-admin.js') ?: '2.1';
+        $CI->app_css->add('dhanbooks-admin-css', base_url('assets/css/dhanbooks-admin.css') . '?v=' . $cssV, 'admin', ['app-css']);
+        $CI->app_scripts->add('dhanbooks-admin-js', base_url('assets/js/dhanbooks-admin.js') . '?v=' . $jsV, 'admin', ['app-js']);
+    }
+});
+
+hooks()->add_action('before_start_render_dashboard_content', function () {
+    if (!dhanbooks_is_public_saas_site()) {
+        return;
+    }
+    $staff_name = function_exists('get_staff_full_name') ? get_staff_full_name() : 'Admin';
+    echo '<div class="col-md-12"><div class="db-admin-banner">';
+    echo '<div>';
+    echo '<h2>Welcome back, ' . e($staff_name) . '</h2>';
+    echo '<p>Dhan Books Admin Workspace &mdash; Manage invoices, GSTIN clients, SaaS packages, blog content, and analytics.</p>';
+    echo '</div>';
+    echo '<div class="db-admin-banner-actions">';
+    if (staff_can('create', 'invoices')) {
+        echo '<a href="' . admin_url('invoices/invoice') . '" class="db-admin-pill-btn db-admin-pill-gold"><i class="fa-solid fa-plus"></i> New Invoice</a>';
+    }
+    if (staff_can('create', 'customers')) {
+        echo '<a href="' . admin_url('clients/client') . '" class="db-admin-pill-btn db-admin-pill-glass"><i class="fa-solid fa-user-plus"></i> New Customer</a>';
+    }
+    if (is_admin()) {
+        echo '<a href="' . admin_url('website_content/blogs') . '" class="db-admin-pill-btn db-admin-pill-glass"><i class="fa-regular fa-newspaper"></i> Blog CMS</a>';
+    }
+    echo '<a href="' . site_url() . '" target="_blank" class="db-admin-pill-btn db-admin-pill-glass"><i class="fa-solid fa-globe"></i> View Website</a>';
+    echo '</div></div></div>';
+}, 5);
 
 hooks()->add_action('app_admin_authentication_head', function () {
     if (dhanbooks_is_public_saas_site()) {

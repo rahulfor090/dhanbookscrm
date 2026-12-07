@@ -3,9 +3,8 @@
     <div class="db-container">
         <div class="db-footer-grid">
             <div>
-                <a href="<?= site_url(); ?>" class="db-brand" style="color:#FFFFFF; margin-bottom:14px;">
-                    <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo">
-                    <span class="db-brand-text">Dhan <span style="color:#F5C443;">Books</span></span>
+                <a href="<?= site_url(); ?>" class="db-brand" style="background:#FFFFFF; padding:8px 14px; border-radius:10px; display:inline-flex; margin-bottom:14px;">
+                    <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks — Powerful Accounting Platform" style="height:42px; width:auto; max-width:200px; border-radius:6px; border:0; object-fit:contain;">
                 </a>
                 <p style="font-size:0.9rem; color:rgba(255,255,255,0.72); max-width:340px; margin:10px 0 0;">
                     Dhan Books is a modern cloud accounting, invoicing, and business management platform built to simplify operations, accelerate collections, and unify customer relationships.
@@ -49,6 +48,7 @@
                     <li><a href="tel:+910000000000"><i class="fa-solid fa-phone" style="color:#F5C443; width:18px;"></i> Business Support Desk</a></li>
                     <li style="margin-top:6px;"><a href="<?= site_url('privacy-policy'); ?>">Privacy Policy</a></li>
                     <li><a href="<?= site_url('terms-and-conditions'); ?>">Terms &amp; Conditions</a></li>
+                    <li><a href="<?= site_url('refund-and-cancellation-policy'); ?>">Refund &amp; Cancellation Policy</a></li>
                 </ul>
             </div>
         </div>

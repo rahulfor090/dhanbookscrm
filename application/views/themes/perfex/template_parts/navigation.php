@@ -12,8 +12,7 @@
             </button>
             <?php if (dhanbooks_is_public_saas_site()) { ?>
             <a href="<?= site_url(); ?>" class="navbar-brand logo">
-                <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo">
-                <span>Dhan <span style="color:#0D9488;">Books</span></span>
+                <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks — Powerful Accounting Platform" style="height:44px; width:auto; max-width:200px; object-fit:contain; border-radius:6px;">
             </a>
             <?php } else { ?>
             <?php get_dark_company_logo('', 'navbar-brand logo'); ?>

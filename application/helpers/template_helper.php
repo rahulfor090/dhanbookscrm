@@ -327,6 +327,10 @@ function get_company_logo($uri = '', $href_class = '', $type = '')
         $logo = '<a href="' . $logoURL . '" class="logo img-responsive' . ($href_class != '' ? ' ' . $href_class : '') . '">
         <img src="' . base_url('uploads/company/' . $company_logo) . '" class="img-responsive" alt="' . e($company_name) . '">
         </a>';
+    } elseif (function_exists('dhanbooks_is_public_saas_site') && dhanbooks_is_public_saas_site() && function_exists('dhanbooks_logo_url')) {
+        $logo = '<a href="' . $logoURL . '" class="logo img-responsive' . ($href_class != '' ? ' ' . $href_class : '') . '">
+        <img src="' . e(dhanbooks_logo_url()) . '" class="img-responsive" alt="DhanBooks" style="max-height:54px; width:auto;">
+        </a>';
     } elseif ($company_name != '') {
         $logo = '<a href="' . $logoURL . '" class="' . $href_class . ' logo logo-text">' . e($company_name) . '</a>';
     } else {

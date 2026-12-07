@@ -3,9 +3,9 @@
 <div id="wrapper">
     <div class="content">
         <div class="row">
-            <div class="col-md-12 tw-mb-4">
+            <div class="col-md-12 tw-mb-4 tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-2">
                 <h4 class="tw-my-0 tw-font-bold tw-text-xl">Dhan Books — FAQs</h4>
-                <div class="tw-mt-2">
+                <div>
                     <a href="<?= admin_url('website_content/faq'); ?>" class="btn btn-primary">
                         <i class="fa-regular fa-plus tw-mr-1"></i> New FAQ
                     </a>

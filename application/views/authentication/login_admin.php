@@ -8,8 +8,7 @@
             <div class="db-auth-brand-pane">
                 <div>
                     <a href="<?= site_url(); ?>" class="db-auth-logo-row">
-                        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="Dhan Books Logo">
-                        <span>Dhan <span style="color:#F5C443;">Books</span></span>
+                        <img src="<?= e(dhanbooks_logo_url()); ?>" alt="DhanBooks — Powerful Accounting Platform">
                     </a>
                     <h2 style="color:#FFFFFF; font-size:1.75rem; font-weight:800; line-height:1.25; margin:28px 0 12px;">
                         Welcome back to your business command center.

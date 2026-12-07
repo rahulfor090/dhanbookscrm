@@ -35,10 +35,10 @@
 		color: #0B3558;
 	}
 	.navbar.header .navbar-brand.logo img {
-		width: 42px;
-		height: 42px;
-		border-radius: 50%;
-		object-fit: cover;
+		height: 44px;
+		width: auto;
+		max-width: 190px;
+		object-fit: contain;
 		display: inline-block;
 	}
 	.navbar.header .navbar-nav > li > a {
