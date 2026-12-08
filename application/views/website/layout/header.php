@@ -7,6 +7,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($title ?? 'Dhan Books — Cloud Accounting & Business Management'); ?></title>
     <meta name="description" content="<?= e($description ?? 'Simplify your business with Dhan Books — complete accounting, invoicing, CRM, and business management platform.'); ?>">
+    <?php
+        $meta_title       = $title ?? 'Dhan Books — Cloud Accounting & Business Management';
+        $meta_description = $description ?? 'Simplify your business with Dhan Books — complete accounting, invoicing, CRM, and business management platform.';
+        $meta_url         = $og_url ?? current_url();
+        $meta_type        = $og_type ?? 'website';
+        $meta_image       = $og_image ?? dhanbooks_logo_url();
+        $meta_image_alt   = $og_image_alt ?? $meta_title;
+    ?>
+    <link rel="canonical" href="<?= e($meta_url); ?>">
+    <meta property="og:site_name" content="Dhan Books">
+    <meta property="og:type" content="<?= e($meta_type); ?>">
+    <meta property="og:title" content="<?= e($meta_title); ?>">
+    <meta property="og:description" content="<?= e($meta_description); ?>">
+    <meta property="og:url" content="<?= e($meta_url); ?>">
+    <meta property="og:image" content="<?= e($meta_image); ?>">
+    <?php if (stripos($meta_image, 'https://') === 0) { ?>
+    <meta property="og:image:secure_url" content="<?= e($meta_image); ?>">
+    <?php } ?>
+    <meta property="og:image:alt" content="<?= e($meta_image_alt); ?>">
+    <?php if (!empty($og_image_meta['width']) && !empty($og_image_meta['height'])) { ?>
+    <meta property="og:image:width" content="<?= (int) $og_image_meta['width']; ?>">
+    <meta property="og:image:height" content="<?= (int) $og_image_meta['height']; ?>">
+    <?php } ?>
+    <?php if (!empty($og_image_meta['type'])) { ?>
+    <meta property="og:image:type" content="<?= e($og_image_meta['type']); ?>">
+    <?php } ?>
+    <?php if ($meta_type === 'article' && !empty($article_meta)) { ?>
+        <?php if (!empty($article_meta['published_time'])) { ?>
+    <meta property="article:published_time" content="<?= e($article_meta['published_time']); ?>">
+        <?php } ?>
+        <?php if (!empty($article_meta['section'])) { ?>
+    <meta property="article:section" content="<?= e($article_meta['section']); ?>">
+        <?php } ?>
+        <?php if (!empty($article_meta['author'])) { ?>
+    <meta property="article:author" content="<?= e($article_meta['author']); ?>">
+        <?php } ?>
+    <?php } ?>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= e($meta_title); ?>">
+    <meta name="twitter:description" content="<?= e($meta_description); ?>">
+    <meta name="twitter:image" content="<?= e($meta_image); ?>">
+    <meta name="twitter:image:alt" content="<?= e($meta_image_alt); ?>">
     <link rel="icon" type="image/png" href="<?= e(dhanbooks_favicon_url()); ?>">
     <link rel="apple-touch-icon" href="<?= e(dhanbooks_logo_url()); ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">

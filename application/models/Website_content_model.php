@@ -291,7 +291,11 @@ class Website_content_model extends App_Model
         ];
 
         if (isset($data['image']) && $data['image'] !== '') {
-            $record['image'] = $data['image'];
+            $img = str_replace('\\', '/', trim((string) $data['image']));
+            if (!preg_match('#^(https?:)?//#i', $img)) {
+                $img = ltrim($img, '/');
+            }
+            $record['image'] = $img;
         }
 
         if (!empty($id)) {

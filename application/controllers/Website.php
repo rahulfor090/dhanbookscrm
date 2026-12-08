@@ -19,10 +19,23 @@ class Website extends App_Controller
 
     private function render($view, $data = [])
     {
+        $default_title = $data['title'] ?? 'Dhan Books — Cloud Accounting & Business Management';
+        $default_image = $data['og_image'] ?? dhanbooks_logo_url();
+        $og_image_meta = $data['og_image_meta'] ?? [];
+        if (empty($og_image_meta) && empty($data['og_image'])) {
+            $og_image_meta = dhanbooks_image_meta_info('assets/images/dhanbooks-logo.jpg');
+        }
+
         $shared = [
             'solutions_by_category' => $this->website_content_model->get_solutions_by_category(),
             'solutions_catalog'     => $this->website_content_model->get_solutions_catalog(),
             'current_nav'           => $data['current_nav'] ?? 'home',
+            'og_type'               => $data['og_type'] ?? 'website',
+            'og_url'                => $data['og_url'] ?? current_url(),
+            'og_image'              => $default_image,
+            'og_image_alt'          => $data['og_image_alt'] ?? $default_title,
+            'og_image_meta'         => $og_image_meta,
+            'article_meta'          => $data['article_meta'] ?? [],
         ];
         $view_data = array_merge($shared, $data);
 
@@ -35,13 +48,16 @@ class Website extends App_Controller
     {
         $pricing = $this->website_content_model->get_public_packages();
         $data = [
-            'title'       => 'Dhan Books — Modern Cloud Accounting & Business Management Software',
-            'description' => 'Simplify your business with Dhan Books. Complete cloud accounting, invoicing, payments, CRM, projects, e-invoicing, and real-time business analytics.',
-            'current_nav' => 'home',
-            'pricing'     => $pricing,
-            'blogs'       => $this->website_content_model->get_blogs(['limit' => 3], true),
-            'faqs'        => array_slice($this->website_content_model->get_faqs([], true), 0, 5),
-            'kb_groups'   => $this->website_content_model->get_help_center_groups(),
+            'title'         => 'Dhan Books — Modern Cloud Accounting & Business Management Software',
+            'description'   => 'Simplify your business with Dhan Books. Complete cloud accounting, invoicing, payments, CRM, projects, e-invoicing, and real-time business analytics.',
+            'current_nav'   => 'home',
+            'pricing'       => $pricing,
+            'blogs'         => $this->website_content_model->get_blogs(['limit' => 3], true),
+            'faqs'          => array_slice($this->website_content_model->get_faqs([], true), 0, 5),
+            'kb_groups'     => $this->website_content_model->get_help_center_groups(),
+            'og_url'        => site_url(),
+            'og_image'      => dhanbooks_logo_url(),
+            'og_image_meta' => dhanbooks_image_meta_info('assets/images/dhanbooks-logo.jpg'),
         ];
         $this->render('home', $data);
     }
@@ -86,17 +102,22 @@ class Website extends App_Controller
 
     public function blog()
     {
-        $q        = trim((string)$this->input->get('q', true));
-        $category = trim((string)$this->input->get('category', true));
+        $q              = trim((string)$this->input->get('q', true));
+        $category       = trim((string)$this->input->get('category', true));
+        $blogs          = $this->website_content_model->get_blogs(['q' => $q, 'category' => $category], true);
+        $featured_image = dhanbooks_first_raster_blog_image($blogs);
 
         $data = [
             'title'           => 'Blog & Insights — Dhan Books',
             'description'     => 'Articles, guides, and insights on cloud accounting, invoicing automation, CRM workflows, and business growth.',
             'current_nav'     => 'resources',
-            'blogs'           => $this->website_content_model->get_blogs(['q' => $q, 'category' => $category], true),
+            'blogs'           => $blogs,
             'categories'      => $this->website_content_model->get_blog_categories(true),
             'active_category' => $category,
             'search_query'    => $q,
+            'og_url'          => site_url('resources/blog'),
+            'og_image'        => dhanbooks_blog_image_url($featured_image, true),
+            'og_image_meta'   => dhanbooks_image_meta_info($featured_image ?: 'assets/images/dhanbooks-logo.jpg'),
         ];
         $this->render('blog', $data);
     }
@@ -113,12 +134,28 @@ class Website extends App_Controller
                 return (int)$item['id'] !== (int)$post['id'];
             }
         ));
+        $post_image    = trim((string)($post['image'] ?? ''));
+        $og_image      = dhanbooks_blog_image_url($post_image, true);
+        $og_image_meta = dhanbooks_image_meta_info(
+            dhanbooks_is_raster_image_path($post_image) ? $post_image : 'assets/images/dhanbooks-logo.jpg'
+        );
+
         $data = [
             'title'         => $post['title'] . ' — Dhan Books Blog',
             'description'   => $post['excerpt'] ?: $post['title'],
             'current_nav'   => 'resources',
             'post'          => $post,
             'related_posts' => array_slice($related, 0, 3),
+            'og_type'       => 'article',
+            'og_url'        => site_url('resources/blog/' . $post['slug']),
+            'og_image'      => $og_image,
+            'og_image_alt'  => $post['title'],
+            'og_image_meta' => $og_image_meta,
+            'article_meta'  => [
+                'published_time' => !empty($post['published_at']) ? date('c', strtotime($post['published_at'])) : '',
+                'section'        => $post['category'] ?? '',
+                'author'         => $post['author_name'] ?? '',
+            ],
         ];
         $this->render('blog_detail', $data);
     }

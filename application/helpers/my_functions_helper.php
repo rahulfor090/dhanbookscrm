@@ -28,6 +28,107 @@ if (!function_exists('dhanbooks_is_public_saas_site')) {
     }
 }
 
+if (!function_exists('dhanbooks_is_raster_image_path')) {
+    /**
+     * Determine whether an image path or URL points to a raster image format supported by social media crawlers.
+     *
+     * @param string $image
+     * @return bool
+     */
+    function dhanbooks_is_raster_image_path($image = '')
+    {
+        $path = trim((string) parse_url((string) $image, PHP_URL_PATH));
+        if ($path === '') {
+            return false;
+        }
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+    }
+}
+
+if (!function_exists('dhanbooks_blog_image_url')) {
+    /**
+     * Resolve a blog featured image URL consistently for page display and social media Open Graph previews.
+     *
+     * @param string $image
+     * @param bool   $for_social When true, avoids SVG images unsupported by social scrapers.
+     * @return string
+     */
+    function dhanbooks_blog_image_url($image = '', $for_social = false)
+    {
+        $raw = str_replace('\\', '/', trim((string) $image));
+
+        if ($raw === '') {
+            return $for_social ? dhanbooks_logo_url() : base_url('assets/images/blog-invoicing.svg');
+        }
+
+        if ($for_social && !dhanbooks_is_raster_image_path($raw)) {
+            return dhanbooks_logo_url();
+        }
+
+        if (preg_match('#^https?://#i', $raw)) {
+            $url = $raw;
+        } elseif (strpos($raw, '//') === 0) {
+            $scheme = (function_exists('is_https') && is_https()) ? 'https:' : 'http:';
+            $url    = $scheme . $raw;
+        } else {
+            $relative = ltrim($raw, '/');
+            $url      = base_url($relative);
+        }
+
+        return str_replace(' ', '%20', $url);
+    }
+}
+
+if (!function_exists('dhanbooks_first_raster_blog_image')) {
+    /**
+     * Return the first raster featured image path/URL from a list of blog posts, or empty string if none.
+     *
+     * @param array $blogs
+     * @return string
+     */
+    function dhanbooks_first_raster_blog_image(array $blogs)
+    {
+        foreach ($blogs as $post) {
+            $img = trim((string) ($post['image'] ?? ''));
+            if ($img !== '' && dhanbooks_is_raster_image_path($img)) {
+                return $img;
+            }
+        }
+        return '';
+    }
+}
+
+if (!function_exists('dhanbooks_image_meta_info')) {
+    /**
+     * Read local raster image dimensions and MIME type for Open Graph metadata when available on disk.
+     *
+     * @param string $image
+     * @return array
+     */
+    function dhanbooks_image_meta_info($image = '')
+    {
+        $raw = str_replace('\\', '/', trim((string) $image));
+        if ($raw === '' || preg_match('#^(https?:)?//#i', $raw)) {
+            return [];
+        }
+        $relative  = ltrim((string) parse_url($raw, PHP_URL_PATH), '/');
+        $localPath = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+        if (!is_file($localPath) || !dhanbooks_is_raster_image_path($relative)) {
+            return [];
+        }
+        $info = @getimagesize($localPath);
+        if (!$info || empty($info[0]) || empty($info[1])) {
+            return [];
+        }
+        return [
+            'width'  => (int) $info[0],
+            'height' => (int) $info[1],
+            'type'   => $info['mime'] ?? '',
+        ];
+    }
+}
+
 hooks()->add_filter('admin_header_logo_url', function ($url) {
     if (dhanbooks_is_public_saas_site() && empty($url)) {
         return dhanbooks_logo_url();

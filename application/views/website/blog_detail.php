@@ -1,8 +1,5 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed');
-$img = !empty($post['image']) ? base_url($post['image']) : base_url('assets/images/blog-invoicing.svg');
-if (preg_match('/^https?:\/\//i', $post['image'] ?? '')) {
-    $img = $post['image'];
-}
+$img = dhanbooks_blog_image_url($post['image'] ?? '');
 ?>
 
 <section class="db-page-hero">
@@ -25,8 +22,8 @@ if (preg_match('/^https?:\/\//i', $post['image'] ?? '')) {
 <section class="db-section">
     <div class="db-container" style="max-width:920px;">
         <div class="db-card" style="padding:0; overflow:hidden;">
-            <div style="max-height:400px; overflow:hidden; background:#0B3558;">
-                <img src="<?= e($img); ?>" alt="<?= e($post['title']); ?>" style="width:100%; height:100%; object-fit:cover;">
+            <div style="max-height:420px; overflow:hidden; background:#0B3558;">
+                <img src="<?= e($img); ?>" alt="<?= e($post['title']); ?>" style="display:block; width:100%; max-height:420px; object-fit:cover;">
             </div>
             <div style="padding:36px;">
                 <?php if (!empty($post['excerpt'])) { ?>
@@ -51,7 +48,7 @@ if (preg_match('/^https?:\/\//i', $post['image'] ?? '')) {
             <h2 style="font-size:1.5rem; font-weight:800; color:#0B3558; margin-bottom:20px;">Related Articles</h2>
             <div class="db-grid-3">
                 <?php foreach ($related_posts as $rel) {
-                    $rimg = !empty($rel['image']) ? base_url($rel['image']) : base_url('assets/images/blog-invoicing.svg');
+                    $rimg = dhanbooks_blog_image_url($rel['image'] ?? '');
                 ?>
                 <article class="db-blog-card">
                     <a href="<?= site_url('resources/blog/' . $rel['slug']); ?>" class="db-blog-thumb" style="height:150px;">

@@ -44,10 +44,7 @@
         <?php } else { ?>
         <div class="db-grid-3">
             <?php foreach ($blogs as $post) {
-                $img = !empty($post['image']) ? base_url($post['image']) : base_url('assets/images/blog-invoicing.svg');
-                if (preg_match('/^https?:\/\//i', $post['image'] ?? '')) {
-                    $img = $post['image'];
-                }
+                $img = dhanbooks_blog_image_url($post['image'] ?? '');
             ?>
             <article class="db-blog-card">
                 <a href="<?= site_url('resources/blog/' . $post['slug']); ?>" class="db-blog-thumb">
