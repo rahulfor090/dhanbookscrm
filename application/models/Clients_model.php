@@ -131,11 +131,13 @@ class Clients_model extends App_Model
         $data = hooks()->apply_filters('before_client_added', $data);
 
         foreach ($this->contact_columns as $field) {
-            if (!isset($data[$field])) {
+            if (!array_key_exists($field, $data)) {
                 continue;
             }
 
-            $contact_data[$field] = $data[$field];
+            if ($data[$field] !== null) {
+                $contact_data[$field] = $data[$field];
+            }
 
             // Phonenumber is also used for the company profile
             if ($field != 'phonenumber') {

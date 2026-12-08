@@ -128,6 +128,74 @@ class Authentication_model extends App_Model
     }
 
     /**
+     * Authenticate an active staff user by staff ID after external verification (e.g. SaaS cross-domain SSO).
+     *
+     * @param int  $staff_id
+     * @param bool $remember
+     * @return bool|array
+     */
+    public function login_by_staff_id($staff_id, $remember = false)
+    {
+        $staff_id = (int) $staff_id;
+        if ($staff_id <= 0) {
+            return false;
+        }
+
+        $this->db->where('staffid', $staff_id);
+        $user = $this->db->get(db_prefix() . 'staff')->row();
+
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->active == 0) {
+            hooks()->do_action('inactive_user_login_attempt', [
+                'user'            => $user,
+                'is_staff_member' => true,
+            ]);
+            log_activity('Inactive User Tried to Login via SSO [Email: ' . $user->email . ', Is Staff Member: Yes, IP: ' . $this->input->ip_address() . ']');
+
+            return [
+                'memberinactive' => true,
+            ];
+        }
+
+        $twoFactorAuth = $user->two_factor_auth_enabled != 0;
+
+        if (! $twoFactorAuth) {
+            hooks()->do_action('before_staff_login', [
+                'email'  => $user->email,
+                'userid' => $user->staffid,
+            ]);
+
+            $user_data = [
+                'staff_user_id'   => $user->staffid,
+                'staff_logged_in' => true,
+            ];
+        } else {
+            $user_data                = [];
+            $user_data['tfa_staffid'] = $user->staffid;
+            if ($remember) {
+                $user_data['tfa_remember'] = true;
+            }
+        }
+
+        $this->session->set_userdata($user_data);
+
+        if (! $twoFactorAuth) {
+            if ($remember) {
+                $this->create_autologin($user->staffid, true);
+            }
+
+            $this->update_login_info($user->staffid, true);
+        } else {
+            return ['two_factor_auth' => true, 'user' => $user];
+        }
+
+        return true;
+    }
+
+    /**
      * @param  bool If Client or Staff
      * @param mixed $staff
      *

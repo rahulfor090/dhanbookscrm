@@ -1005,17 +1005,21 @@ function perfex_saas_tenant_admin_autologin(int $staff_id = null)
     // Harness the perfex inbuilt auto login
     // @Ref: models/Authentication_model.php
     $staff = true;
-    $key = substr(md5(uniqid(rand() . get_cookie($CI->config->item('sess_cookie_name')))), 0, 16);
+    $key = bin2hex(random_bytes(32));
     $CI->user_autologin->delete($user_id, $key, $staff);
-    if ($CI->user_autologin->set($user_id, md5($key), $staff)) {
+    if ($CI->user_autologin->set($user_id, hash('sha256', $key), $staff)) {
+        $CI->session->set_userdata([
+            'staff_user_id'   => $user_id,
+            'staff_logged_in' => true,
+        ]);
         set_cookie([
-            'name'  => 'autologin',
-            'value' => serialize([
+            'name'     => 'autologin',
+            'value'    => json_encode([
                 'user_id' => $user_id,
                 'key'     => $key,
             ]),
-            'expire' => 5000, // 5secs
-            'path' => $cookie_path,
+            'expire'   => 5000,
+            'path'     => $cookie_path,
             'httponly' => true,
         ]);
         return true;

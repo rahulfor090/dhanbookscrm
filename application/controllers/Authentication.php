@@ -23,8 +23,9 @@ class Authentication extends ClientsController
 
     public function login()
     {
+        $clientPortalUrl = (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) ? site_url('clients') : site_url();
         if (is_client_logged_in()) {
-            redirect(site_url());
+            redirect($clientPortalUrl);
         }
 
         $this->form_validation->set_rules('password', _l('clients_login_password'), 'required');
@@ -61,7 +62,7 @@ class Authentication extends ClientsController
             hooks()->do_action('after_contact_login');
 
             maybe_redirect_to_previous_url();
-            redirect(site_url());
+            redirect($clientPortalUrl);
         }
         if (get_option('allow_registration') == 1) {
             $data['title'] = _l('clients_login_heading_register');
@@ -77,8 +78,9 @@ class Authentication extends ClientsController
 
     public function register()
     {
+        $clientPortalUrl = (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) ? site_url('clients') : site_url();
         if (get_option('allow_registration') != 1 || is_client_logged_in()) {
-            redirect(site_url());
+            redirect($clientPortalUrl);
         }
 
         $requiredFields = get_required_fields_for_registration();
@@ -170,7 +172,7 @@ class Authentication extends ClientsController
 
             if ($this->form_validation->run() !== false) {
                 $data      = $this->input->post();
-                $countryId = is_numeric($data['country']) ? $data['country'] : 0;
+                $countryId = (isset($data['country']) && is_numeric($data['country'])) ? $data['country'] : 0;
 
                 if (is_automatic_calling_codes_enabled()) {
                     $customerCountry = get_country($countryId);
@@ -189,26 +191,26 @@ class Authentication extends ClientsController
                 define('CONTACT_REGISTERING', true);
 
                 $clientid = $this->clients_model->add([
-                      'billing_street'      => $data['address'],
-                      'billing_city'        => $data['city'],
-                      'billing_state'       => $data['state'],
-                      'billing_zip'         => $data['zip'],
+                      'billing_street'      => $data['address'] ?? '',
+                      'billing_city'        => $data['city'] ?? '',
+                      'billing_state'       => $data['state'] ?? '',
+                      'billing_zip'         => $data['zip'] ?? '',
                       'billing_country'     => $countryId,
-                      'firstname'           => $data[$fields['firstname']],
-                      'lastname'            => $data[$fields['lastname']],
-                      'email'               => $data[$fields['email']],
-                      'contact_phonenumber' => $data['contact_phonenumber'] ,
-                      'website'             => $data['website'],
-                      'title'               => $data['title'],
-                      'password'            => $data['passwordr'],
-                      'company'             => $data[$fields['company']],
-                      'vat'                 => isset($data['vat']) ? $data['vat'] : '',
-                      'phonenumber'         => $data['phonenumber'],
-                      'country'             => $data['country'],
-                      'city'                => $data['city'],
-                      'address'             => $data['address'],
-                      'zip'                 => $data['zip'],
-                      'state'               => $data['state'],
+                      'firstname'           => $data[$fields['firstname']] ?? '',
+                      'lastname'            => $data[$fields['lastname']] ?? '',
+                      'email'               => $data[$fields['email']] ?? '',
+                      'contact_phonenumber' => $data['contact_phonenumber'] ?? '',
+                      'website'             => $data['website'] ?? '',
+                      'title'               => $data['title'] ?? '',
+                      'password'            => $data['passwordr'] ?? '',
+                      'company'             => $data[$fields['company']] ?? '',
+                      'vat'                 => $data['vat'] ?? '',
+                      'phonenumber'         => $data['phonenumber'] ?? '',
+                      'country'             => $countryId,
+                      'city'                => $data['city'] ?? '',
+                      'address'             => $data['address'] ?? '',
+                      'zip'                 => $data['zip'] ?? '',
+                      'state'               => $data['state'] ?? '',
                       'custom_fields'       => isset($data['custom_fields']) && is_array($data['custom_fields']) ? $data['custom_fields'] : [],
                       'default_language'    => (get_contact_language() != '') ? get_contact_language() : get_option('active_language'),
                 ], true);
@@ -233,7 +235,7 @@ class Authentication extends ClientsController
                         false
                     );
 
-                    $redUrl = site_url();
+                    $redUrl = $clientPortalUrl;
 
                     if ($logged_in) {
                         hooks()->do_action('after_client_register_logged_in', $clientid);

@@ -74,6 +74,24 @@ class Authentication extends App_Controller
                         redirect(admin_url('authentication/two_factor/app'));
                     }
                 } elseif ($data == false) {
+                    if (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) {
+                        $this->load->model('dhanbooks_sso_model');
+                        $tenantAuth = $this->dhanbooks_sso_model->find_tenant_staff_by_credentials($email, $password);
+
+                        if (is_array($tenantAuth) && isset($tenantAuth['memberinactive'])) {
+                            set_alert('danger', _l('admin_auth_inactive_account'));
+                            redirect(admin_url('authentication'));
+                        } elseif (is_array($tenantAuth) && !empty($tenantAuth['company']) && !empty($tenantAuth['staff'])) {
+                            $ssoToken = $this->dhanbooks_sso_model->create_token(
+                                $tenantAuth['company']->slug,
+                                $tenantAuth['staff']->staffid,
+                                (bool) $remember
+                            );
+                            $ssoUrl = $this->dhanbooks_sso_model->get_tenant_sso_url($tenantAuth['company'], $ssoToken);
+                            redirect($ssoUrl);
+                        }
+                    }
+
                     set_alert('danger', _l('admin_auth_invalid_email_or_password'));
                     redirect(admin_url('authentication'));
                 }
@@ -91,6 +109,65 @@ class Authentication extends App_Controller
 
         $data['title'] = _l('admin_auth_login_heading');
         $this->load->view('authentication/login_admin', $data);
+    }
+
+    /**
+     * Complete cross-domain single-use SSO login inside the target tenant context.
+     *
+     * @return void
+     */
+    public function sso()
+    {
+        if (is_staff_logged_in()) {
+            redirect(admin_url());
+        }
+
+        if (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) {
+            redirect(admin_url('authentication'));
+        }
+
+        $token = (string) $this->input->get('token', true);
+        $this->load->model('dhanbooks_sso_model');
+        $record = $this->dhanbooks_sso_model->consume_token($token, perfex_saas_tenant_slug());
+
+        if (!$record) {
+            set_alert('danger', _l('admin_auth_invalid_email_or_password'));
+            redirect(admin_url('authentication'));
+        }
+
+        $data = $this->Authentication_model->login_by_staff_id((int) $record->staff_id, (bool) $record->remember);
+
+        if (is_array($data) && isset($data['memberinactive'])) {
+            set_alert('danger', _l('admin_auth_inactive_account'));
+            redirect(admin_url('authentication'));
+        } elseif (is_array($data) && isset($data['two_factor_auth'])) {
+            $this->session->set_userdata('_two_factor_auth_established', true);
+            if ($data['user']->two_factor_auth_enabled == 1) {
+                $this->Authentication_model->set_two_factor_auth_code($data['user']->staffid);
+                $sent = send_mail_template('staff_two_factor_auth_key', $data['user']);
+
+                if (! $sent) {
+                    set_alert('danger', _l('two_factor_auth_failed_to_send_code'));
+                    redirect(admin_url('authentication'));
+                } else {
+                    $this->session->set_userdata('_two_factor_auth_staff_email', $data['user']->email);
+                    set_alert('success', _l('two_factor_auth_code_sent_successfully', $data['user']->email));
+                    redirect(admin_url('authentication/two_factor'));
+                }
+            } else {
+                set_alert('success', _l('enter_two_factor_auth_code_from_mobile'));
+                redirect(admin_url('authentication/two_factor/app'));
+            }
+        } elseif ($data == false) {
+            set_alert('danger', _l('admin_auth_invalid_email_or_password'));
+            redirect(admin_url('authentication'));
+        }
+
+        $this->load->model('announcements_model');
+        $this->announcements_model->set_announcements_as_read_except_last_one(get_staff_user_id(), true);
+
+        hooks()->do_action('after_staff_login');
+        redirect(admin_url());
     }
 
     public function two_factor($type = 'email')
