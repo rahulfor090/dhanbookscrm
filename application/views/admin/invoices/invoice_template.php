@@ -25,6 +25,11 @@
     <div class="additional"></div>
     <div class="panel-body">
         <?php hooks()->do_action('before_render_invoice_template', $invoice ?? null); ?>
+        <?php $this->load->view('invoice_templates/selector_widget', [
+            'mode'              => 'form',
+            'invoice'           => $invoice ?? null,
+            'selected_template' => isset($invoice) ? ($invoice->invoice_template ?? null) : null,
+        ]); ?>
         <?php if (isset($invoice)) {
             echo form_hidden('merge_current_invoice', $invoice->id);
         } ?>

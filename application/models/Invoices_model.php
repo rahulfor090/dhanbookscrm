@@ -389,6 +389,9 @@ class Invoices_model extends App_Model
         $data  = $hook['data'];
         $items = $hook['items'];
 
+        ensure_invoice_template_column();
+        $data['invoice_template'] = resolve_invoice_template($data['invoice_template'] ?? null);
+
         $this->db->insert(db_prefix() . 'invoices', $data);
         $insert_id = $this->db->insert_id();
 
@@ -657,6 +660,7 @@ class Invoices_model extends App_Model
         $new_invoice_data['clientnote']            = $_invoice->clientnote;
         $new_invoice_data['adminnote']             = $_invoice->adminnote;
         $new_invoice_data['allowed_payment_modes'] = unserialize($_invoice->allowed_payment_modes);
+        $new_invoice_data['invoice_template']      = resolve_invoice_template($_invoice->invoice_template ?? null);
         $new_invoice_data['newitems']              = [];
         $key                                       = 1;
 
@@ -871,6 +875,11 @@ class Invoices_model extends App_Model
         }
 
         unset($data['removed_items']);
+
+        ensure_invoice_template_column();
+        if (array_key_exists('invoice_template', $data)) {
+            $data['invoice_template'] = resolve_invoice_template($data['invoice_template']);
+        }
 
         $this->db->where('id', $id)->update('invoices', $data);
 

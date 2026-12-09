@@ -34,6 +34,7 @@
 	</div>
 </div>
 <?php $this->load->view('admin/includes/modals/sales_attach_file'); ?>
+<?php $this->load->view('invoice_templates/preview_modal'); ?>
 <div id="modal-wrapper"></div>
 <script>
 	var hidden_columns = [2, 6, 7, 8];

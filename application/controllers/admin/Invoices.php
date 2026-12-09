@@ -679,6 +679,10 @@ class Invoices extends AdminController
         }
 
         $invoice        = $this->invoices_model->get($id);
+        $requestedTpl   = $this->input->get('template');
+        if ($requestedTpl && is_valid_invoice_template($requestedTpl)) {
+            $invoice->invoice_template = resolve_invoice_template($requestedTpl);
+        }
         $invoice        = hooks()->apply_filters('before_admin_view_invoice_pdf', $invoice);
         $invoice_number = format_invoice_number($invoice->id);
 
@@ -738,5 +742,147 @@ class Invoices extends AdminController
                 echo $duedate;
             }
         }
+    }
+
+    /**
+     * Render dynamic invoice template preview HTML for saved or live unsaved form data.
+     */
+    public function preview_template()
+    {
+        if (!$this->input->post()) {
+            show_404();
+        }
+
+        $invoiceId    = (int) $this->input->post('invoice_id');
+        $isLiveForm   = $this->input->post('live_form') === '1';
+        $templateSlug = resolve_invoice_template($this->input->post('invoice_template'));
+
+        if (!$this->_can_access_invoice_template_preview($invoiceId, $isLiveForm)) {
+            header('HTTP/1.1 403 Forbidden');
+            echo json_encode(['success' => false, 'message' => _l('access_denied')]);
+            die;
+        }
+
+        if ($invoiceId > 0 && !$isLiveForm) {
+            $invoice = $this->invoices_model->get($invoiceId);
+            if (!$invoice) {
+                echo json_encode(['success' => false, 'message' => _l('invoice_not_found')]);
+                die;
+            }
+            $invoice->invoice_template = $templateSlug;
+        } else {
+            $invoice = build_live_invoice_preview_object($this->input->post());
+        }
+
+        $html = render_invoice_template_html($invoice, [
+            'admin_preview' => true,
+            'template'      => $templateSlug,
+        ]);
+
+        echo json_encode([
+            'success'  => true,
+            'template' => $templateSlug,
+            'meta'     => get_invoice_template_meta($templateSlug),
+            'html'     => $html,
+        ]);
+        die;
+    }
+
+    /**
+     * Generate dynamic invoice template PDF for live unsaved or saved invoice preview.
+     */
+    public function preview_pdf()
+    {
+        if (!$this->input->post()) {
+            redirect(admin_url('invoices/invoice'));
+        }
+
+        $invoiceId    = (int) $this->input->post('invoice_id');
+        $isLiveForm   = $this->input->post('live_form') === '1';
+        $templateSlug = resolve_invoice_template($this->input->post('invoice_template'));
+
+        if (!$this->_can_access_invoice_template_preview($invoiceId, $isLiveForm)) {
+            access_denied('Invoices');
+        }
+
+        if ($invoiceId > 0 && !$isLiveForm) {
+            $invoice = $this->invoices_model->get($invoiceId);
+            if (!$invoice) {
+                blank_page(_l('invoice_not_found'));
+            }
+            $invoice->invoice_template = $templateSlug;
+        } else {
+            $invoice = build_live_invoice_preview_object($this->input->post());
+        }
+
+        $invoice        = hooks()->apply_filters('before_admin_view_invoice_pdf', $invoice);
+        $invoice_number = format_invoice_number($invoice);
+
+        try {
+            $pdf = invoice_pdf($invoice);
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            echo $message;
+            if (strpos($message, 'Unable to get the size of the image') !== false) {
+                show_pdf_unable_to_get_image_size_error();
+            }
+            die;
+        }
+
+        $type = $this->input->get('print') ? 'I' : 'D';
+        $pdf->Output(mb_strtoupper(slug_it($invoice_number ?: 'INVOICE-PREVIEW')) . '.pdf', $type);
+    }
+
+    /**
+     * Persist selected invoice template for an existing invoice via AJAX.
+     */
+    public function update_template($id)
+    {
+        if (!$id || staff_cant('edit', 'invoices') || !user_can_view_invoice($id)) {
+            header('HTTP/1.1 403 Forbidden');
+            echo json_encode(['success' => false, 'message' => _l('access_denied')]);
+            die;
+        }
+
+        ensure_invoice_template_column();
+        $templateSlug = resolve_invoice_template($this->input->post('invoice_template'));
+
+        $this->db->where('id', (int) $id);
+        $this->db->update(db_prefix() . 'invoices', ['invoice_template' => $templateSlug]);
+
+        $invoice = $this->invoices_model->get($id);
+        $html    = $invoice ? render_invoice_template_html($invoice, [
+            'admin_preview' => true,
+            'template'      => $templateSlug,
+        ]) : '';
+
+        $meta = get_invoice_template_meta($templateSlug);
+
+        echo json_encode([
+            'success'       => true,
+            'template'      => $templateSlug,
+            'template_name' => $meta['name'],
+            'meta'          => $meta,
+            'html'          => $html,
+        ]);
+        die;
+    }
+
+    private function _can_access_invoice_template_preview($invoiceId, $isLiveForm)
+    {
+        if ($invoiceId > 0) {
+            if (!user_can_view_invoice($invoiceId)) {
+                return false;
+            }
+            if ($isLiveForm && staff_cant('edit', 'invoices') && staff_cant('create', 'invoices')) {
+                return false;
+            }
+            return true;
+        }
+
+        return staff_can('create', 'invoices')
+            || staff_can('edit', 'invoices')
+            || staff_can('view', 'invoices')
+            || staff_can('view_own', 'invoices');
     }
 }

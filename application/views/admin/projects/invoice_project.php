@@ -31,6 +31,7 @@
         <?php echo form_close(); ?>
     </div>
 </div>
+<?php $this->load->view('invoice_templates/preview_modal'); ?>
 <?php $this->load->view('admin/invoice_items/item'); ?>
 <script>
     init_ajax_search('customer','#clientid.ajax-search');

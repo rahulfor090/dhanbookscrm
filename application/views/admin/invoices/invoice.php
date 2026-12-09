@@ -17,6 +17,7 @@
                 <?php $this->load->view('admin/invoices/invoice_template'); ?>
             </div>
             <?= form_close(); ?>
+            <?php $this->load->view('invoice_templates/preview_modal'); ?>
             <?php $this->load->view('admin/invoice_items/item'); ?>
         </div>
     </div>

@@ -2,6 +2,8 @@
 
 defined('BASEPATH') or exit('No direct script access allowed');
 
+require_once __DIR__ . '/invoice_templates_helper.php';
+
 /**
  * Get invoice short_url
  * @since  Version 2.7.3

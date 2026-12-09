@@ -176,6 +176,12 @@ if ($invoice->sent == 1 && is_date($invoice->datesend)) {
                             class="btn btn-default btn-with-tooltip sm:!tw-px-3" data-placement="bottom"><i
                                 class="fa-regular fa-pen-to-square"></i></a>
                         <?php } ?>
+                        <?php $this->load->view('invoice_templates/selector_widget', [
+                            'mode'              => 'toolbar',
+                            'invoice'           => $invoice,
+                            'selected_template' => $invoice->invoice_template ?? null,
+                            'can_edit'          => staff_can('edit', 'invoices'),
+                        ]); ?>
                         <div class="btn-group">
                             <a href="#" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false"><i class="fa-regular fa-file-pdf"></i><?php if (is_mobile()) {
