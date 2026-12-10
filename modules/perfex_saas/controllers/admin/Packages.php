@@ -244,7 +244,8 @@ class Packages extends AdminController
                 $form_data['db_pools'] = $this->encryption->encrypt(json_encode($fit_pool_list));
             }
 
-            $metadata = array_merge((array)$package->metadata, $form_data['metadata']);
+            $existing_meta = ($package && isset($package->metadata)) ? (array)$package->metadata : [];
+            $metadata = array_merge($existing_meta, $form_data['metadata']);
             $form_data['metadata'] = json_encode($metadata);
 
             // Create or update the package

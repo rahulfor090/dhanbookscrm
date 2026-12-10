@@ -713,6 +713,9 @@ $hidden_quota_widgets_options = [];
                         </div>
                     </div>
 
+                    <!-- Website Pricing UI & Comparison Settings -->
+                    <?php $this->load->view(PERFEX_SAAS_MODULE_NAME . '/packages/_website_pricing_fields', ['package' => $package ?? null, 'currency' => $currency]); ?>
+
                     <!-- Advance info -->
                     <div class="col-md-12">
                         <div class="panel_s">

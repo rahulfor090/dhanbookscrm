@@ -1,18 +1,11 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
 
-<section class="db-page-hero">
+<section class="db-section db-mbb-page-section">
     <div class="db-container">
-        <div class="db-breadcrumb">
-            <a href="<?= site_url(); ?>">Home</a> <span>/</span> <span>Pricing</span>
+        <div class="db-breadcrumb" style="justify-content:center; margin-bottom:14px;">
+            <a href="<?= site_url(); ?>">Home</a> <span>/</span> <span>Pricing Plans</span>
         </div>
-        <h1>Simple, Transparent SaaS Pricing</h1>
-        <p>Every plan, price, billing cycle, and module allowance below is pulled dynamically from our live Perfex CRM package database.</p>
-    </div>
-</section>
-
-<section class="db-section db-section-alt">
-    <div class="db-container">
-        <?php $this->load->view('website/partials/pricing_section', ['pricing' => $pricing]); ?>
+        <?php $this->load->view('website/partials/pricing_section', ['pricing' => $pricing, 'show_comparison' => true, 'show_header' => true]); ?>
     </div>
 </section>
 

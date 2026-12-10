@@ -42,13 +42,22 @@ body.admin .h1, body.admin .h2, body.admin .h3, body.admin .h4 {
   letter-spacing: -0.015em;
 }
 
+body.admin:not(.login_admin) {
+  padding-top: 62px;
+}
+
 /* Top Header */
 body.admin #header {
-  background: rgba(255, 255, 255, 0.96) !important;
+  background: rgba(255, 255, 255, 0.98) !important;
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--db-border) !important;
   box-shadow: 0 4px 18px rgba(11, 53, 88, 0.05) !important;
   height: 62px !important;
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100 !important;
 }
 
 body.admin #header #logo {
@@ -116,100 +125,341 @@ body.admin #header .navbar-nav .tw-bg-primary-600:hover {
   background-color: var(--db-navy-dark) !important;
 }
 
-/* Sidebar — Deep Dhan Books Navy */
-body.admin aside#menu.sidebar {
-  background: linear-gradient(180deg, #07223B 0%, #0B3558 65%, #0E3F69 100%) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-  padding-left: 10px !important;
-  padding-right: 10px !important;
+/* Sidebar — Midnight Navy myBillBook-Inspired Workspace Navigation */
+body.admin aside#menu.sidebar.db-mbb-sidebar {
+  background: #0C172A !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+  padding: 12px 12px 0 !important;
+  position: fixed !important;
+  top: 62px !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  height: calc(100vh - 62px) !important;
+  z-index: 95 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 
-body.admin aside#menu.sidebar .sidebar-user-profile {
-  margin-top: 74px !important;
-  margin-left: 2px !important;
-  margin-right: 2px !important;
+body.admin aside#menu.sidebar.db-mbb-sidebar .sidebar-user-profile {
+  margin-top: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  flex-shrink: 0;
 }
 
 body.admin aside#menu.sidebar .sidebar-user-profile > a.profile {
-  background: rgba(255, 255, 255, 0.09) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
   color: #FFFFFF !important;
   border-radius: 12px !important;
-  padding: 10px 12px !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 body.admin aside#menu.sidebar .sidebar-user-profile > a.profile:hover,
 body.admin aside#menu.sidebar .sidebar-user-profile > a.profile:focus {
-  background: rgba(255, 255, 255, 0.16) !important;
-  border-color: rgba(245, 196, 67, 0.45) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
   color: #FFFFFF !important;
 }
 
-body.admin aside#menu.sidebar .sidebar-user-profile .tw-text-neutral-500 {
-  color: rgba(255, 255, 255, 0.7) !important;
+body.admin aside#menu.sidebar .sidebar-user-profile .db-sidebar-brand-avatar {
+  background: #FFFFFF;
+  padding: 2px;
+  border-radius: 999px !important;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 
-body.admin aside#menu.sidebar ul#side-menu > li {
+body.admin aside#menu.sidebar .sidebar-user-profile .tw-text-neutral-500 {
+  color: #94A3B8 !important;
+  font-size: 12px !important;
+}
+
+/* Quick "+ Create Sales Invoice" Split Pill CTA */
+.db-sidebar-create-wrap {
+  margin: 10px 0 6px;
+  flex-shrink: 0;
+}
+
+.db-sidebar-split-cta {
+  display: flex !important;
+  width: 100%;
+  border-radius: 999px;
+  background: #ECEEFF;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  position: relative;
+}
+
+.db-sidebar-split-cta .db-cta-main {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 10px 9px 14px;
+  color: #0F172A !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none !important;
+  border-radius: 999px 0 0 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.18s ease;
+}
+
+.db-sidebar-split-cta .db-cta-main:hover {
+  background: #E0E4FF;
+}
+
+.db-sidebar-split-cta .db-cta-caret {
+  border: 0;
+  border-left: 1px solid rgba(15, 23, 42, 0.12);
+  background: #FFFFFF;
+  color: #0F172A;
+  padding: 0 12px;
+  border-radius: 0 999px 999px 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: background 0.18s ease;
+}
+
+.db-sidebar-split-cta .db-cta-caret:hover {
+  background: #F1F5F9;
+}
+
+.db-sidebar-split-cta .db-cta-dropdown {
+  width: 100%;
+  margin-top: 6px !important;
+}
+
+.db-sidebar-split-cta .db-cta-dropdown > li > a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E293B !important;
+}
+
+.db-sidebar-split-cta .db-cta-dropdown > li > a i {
+  width: 16px;
+  color: #4338CA;
+}
+
+/* Section Headers: GENERAL / ACCOUNTING SOLUTIONS / BUSINESS TOOLS */
+body.admin aside#menu.sidebar.db-mbb-sidebar ul#side-menu {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  margin-top: 6px !important;
+  padding-right: 3px;
+  padding-bottom: 16px;
+}
+
+body.admin aside#menu.sidebar.db-mbb-sidebar ul#side-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+body.admin aside#menu.sidebar.db-mbb-sidebar ul#side-menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+}
+
+body.admin aside#menu.sidebar.db-mbb-sidebar .fa.arrow:before {
+  content: "\f105" !important;
+}
+
+body.admin aside#menu.sidebar.db-mbb-sidebar li.active > a > .fa.arrow:before {
+  content: "\f107" !important;
+}
+
+body.admin aside#menu.sidebar ul#side-menu > li.db-sidebar-section-header {
+  padding: 16px 12px 6px !important;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(203, 213, 225, 0.72);
+  pointer-events: none;
+  user-select: none;
+}
+
+body.admin aside#menu.sidebar ul#side-menu > li.db-sidebar-section-header:first-child {
+  padding-top: 8px !important;
+}
+
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header) {
   border-left: 0 !important;
   margin-bottom: 3px;
 }
 
-body.admin aside#menu.sidebar ul#side-menu > li > a {
-  color: rgba(255, 255, 255, 0.84) !important;
-  border-radius: 10px !important;
-  padding: 9px 12px !important;
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header) > a {
+  color: #CBD5E1 !important;
+  border-radius: 999px !important;
+  padding: 9px 14px !important;
   font-size: 13.5px !important;
-  font-weight: 600 !important;
-  border: 1px solid transparent !important;
-  transition: all 0.18s ease;
+  font-weight: 500 !important;
+  border: 0 !important;
+  display: flex;
+  align-items: center;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-body.admin aside#menu.sidebar ul#side-menu > li > a i.menu-icon {
-  color: rgba(245, 196, 67, 0.85) !important;
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header) > a i.menu-icon {
+  color: #94A3B8 !important;
   font-size: 15px !important;
+  width: 20px;
+  text-align: center;
   margin-right: 12px !important;
+  flex-shrink: 0;
 }
 
-body.admin aside#menu.sidebar ul#side-menu > li:hover > a,
-body.admin aside#menu.sidebar ul#side-menu > li > a:focus {
-  background: rgba(255, 255, 255, 0.1) !important;
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header) > a .menu-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header) > a span.fa.arrow {
+  margin-top: 0 !important;
+  color: #94A3B8;
+  font-size: 11px;
+}
+
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header):hover > a,
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header) > a:focus {
+  background: rgba(255, 255, 255, 0.08) !important;
   color: #FFFFFF !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
   box-shadow: none !important;
 }
 
-body.admin aside#menu.sidebar ul#side-menu > li.active > a {
-  background: rgba(255, 255, 255, 0.15) !important;
+body.admin aside#menu.sidebar ul#side-menu > li:not(.db-sidebar-section-header):hover > a i.menu-icon {
   color: #FFFFFF !important;
-  border-color: rgba(245, 196, 67, 0.4) !important;
-  box-shadow: inset 3px 0 0 var(--db-gold) !important;
 }
 
-body.admin aside#menu.sidebar ul#side-menu > li.active > a i.menu-icon {
-  color: var(--db-gold) !important;
+body.admin aside#menu.sidebar ul#side-menu > li.active > a {
+  background: #334073 !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+body.admin aside#menu.sidebar ul#side-menu > li.active > a i.menu-icon,
+body.admin aside#menu.sidebar ul#side-menu > li.active > a span.fa.arrow {
+  color: #FFFFFF !important;
 }
 
 body.admin aside#menu.sidebar ul#side-menu li .nav-second-level {
   padding-top: 4px;
-  padding-bottom: 4px;
+  padding-bottom: 6px;
 }
 
 body.admin aside#menu.sidebar ul#side-menu li .nav-second-level li a {
-  color: rgba(255, 255, 255, 0.76) !important;
-  padding: 6px 12px 6px 40px !important;
+  color: rgba(203, 213, 225, 0.85) !important;
+  padding: 7px 14px 7px 44px !important;
   font-size: 13px !important;
-  border-radius: 8px !important;
+  border-radius: 999px !important;
 }
 
 body.admin aside#menu.sidebar ul#side-menu li .nav-second-level li a:hover,
 body.admin aside#menu.sidebar ul#side-menu li .nav-second-level li.active a {
-  color: var(--db-gold) !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  color: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.08) !important;
 }
 
 body.admin aside#menu.sidebar ul#side-menu li .nav-second-level li a .menu-icon {
-  color: rgba(255, 255, 255, 0.6) !important;
+  color: #94A3B8 !important;
+}
+
+/* Scroll Indicator & Sticky Settings Footer */
+.db-sidebar-scroll-hint {
+  flex-shrink: 0;
+  margin: 6px auto 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #273249;
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.db-sidebar-scroll-hint:hover {
+  background: #334155;
+  transform: translateY(-1px);
+}
+
+.db-sidebar-scroll-hint.is-hidden {
+  display: none !important;
+}
+
+.db-sidebar-sticky-footer {
+  flex-shrink: 0;
+  background: #14213B;
+  margin: 0 -12px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.db-sidebar-sticky-footer .db-footer-settings-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  color: #CBD5E1 !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.db-sidebar-sticky-footer .db-footer-settings-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF !important;
+}
+
+.db-sidebar-sticky-footer .db-footer-settings-link i.menu-icon {
+  color: #94A3B8;
+  font-size: 15px;
+}
+
+.db-sidebar-trust-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #64748B;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.db-sidebar-trust-strip i {
+  color: #64748B;
+  margin-right: 3px;
 }
 
 /* Setup Menu Wrapper */
@@ -232,19 +482,32 @@ body.admin #setup-menu-wrapper #setup-menu > li > a:hover {
   color: var(--db-navy) !important;
 }
 
-/* Dashboard Welcome Strip */
+/* Dashboard Welcome Strip & Unified KPIs (Same UI & Colors for Admin + Staff) */
 .db-admin-banner {
-  background: linear-gradient(135deg, #07223B 0%, #0B3558 65%, #124873 100%);
+  background: linear-gradient(135deg, #0C172A 0%, #1B2845 62%, #334073 100%);
   color: #FFFFFF;
   border-radius: 16px;
   padding: 22px 26px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  box-shadow: 0 14px 32px -12px rgba(7, 34, 59, 0.45);
+  box-shadow: 0 14px 32px -12px rgba(12, 23, 42, 0.4);
+}
+
+.db-admin-role-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(236, 238, 255, 0.16);
+  color: #ECEEFF;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
 }
 
 .db-admin-banner h2 {
@@ -255,7 +518,7 @@ body.admin #setup-menu-wrapper #setup-menu > li > a:hover {
 }
 
 .db-admin-banner p {
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(236, 238, 255, 0.82);
   margin: 0;
   font-size: 0.9rem;
 }
@@ -270,32 +533,98 @@ body.admin #setup-menu-wrapper #setup-menu > li > a:hover {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 14px;
-  border-radius: 10px;
+  padding: 9px 15px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none !important;
   transition: all 0.2s ease;
 }
 
+.db-admin-pill-primary,
 .db-admin-pill-gold {
-  background: var(--db-gold);
-  color: var(--db-navy-dark) !important;
+  background: #ECEEFF;
+  color: #0F172A !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
+.db-admin-pill-primary:hover,
 .db-admin-pill-gold:hover {
-  background: var(--db-gold-hover);
+  background: #FFFFFF;
   transform: translateY(-1px);
 }
 
 .db-admin-pill-glass {
   background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #FFFFFF !important;
 }
 
 .db-admin-pill-glass:hover {
   background: rgba(255, 255, 255, 0.22);
+}
+
+.db-dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.db-dash-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--db-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  text-decoration: none !important;
+  box-shadow: var(--db-shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.db-dash-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--db-shadow);
+  border-color: var(--kpi-accent, #334073);
+}
+
+.db-dash-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #EEF2FF;
+  color: var(--kpi-accent, #334073);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.db-dash-kpi-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.db-dash-kpi-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--db-muted);
+}
+
+.db-dash-kpi-val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #0C172A;
+  line-height: 1.2;
+}
+
+.db-dash-kpi-sub {
+  font-size: 11.5px;
+  color: var(--db-muted);
 }
 
 /* Panels & Cards (All Modules) */

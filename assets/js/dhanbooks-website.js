@@ -62,7 +62,67 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Dynamic Pricing Interval Filter
+  // myBillBook-Style Monthly / Yearly Pricing Switch (delegated)
+  document.addEventListener('click', function (e) {
+    var billingBtn = e.target.closest('[data-billing-toggle]');
+    if (billingBtn) {
+      var mode = billingBtn.getAttribute('data-billing-toggle');
+      var wrap = billingBtn.closest('.db-mbb-pricing-wrap') || document.body;
+
+      if (wrap && wrap.setAttribute) {
+        wrap.setAttribute('data-billing-mode', mode);
+      }
+      wrap.querySelectorAll('[data-billing-toggle]').forEach(function (b) {
+        var active = b.getAttribute('data-billing-toggle') === mode;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      wrap.querySelectorAll('[data-price-view]').forEach(function (el) {
+        el.classList.toggle('is-hidden', el.getAttribute('data-price-view') !== mode);
+      });
+      return;
+    }
+
+    var catBtn = e.target.closest('[data-cat-target]');
+    if (catBtn) {
+      var cat = catBtn.getAttribute('data-cat-target');
+      var expanded = catBtn.getAttribute('aria-expanded') !== 'false';
+      var nextState = !expanded;
+      catBtn.setAttribute('aria-expanded', nextState ? 'true' : 'false');
+      document.querySelectorAll('.db-feat-row[data-cat-group="' + cat + '"]').forEach(function (row) {
+        row.classList.toggle('is-collapsed', !nextState);
+      });
+    }
+  });
+
+  var expandAllBtn = document.getElementById('db-compare-expand-all');
+  if (expandAllBtn) {
+    expandAllBtn.addEventListener('click', function () {
+      var expandNext = expandAllBtn.getAttribute('data-state') === 'collapsed';
+      expandAllBtn.setAttribute('data-state', expandNext ? 'expanded' : 'collapsed');
+      expandAllBtn.textContent = expandNext ? 'Collapse All' : 'Expand All';
+      document.querySelectorAll('[data-cat-target]').forEach(function (btn) {
+        btn.setAttribute('aria-expanded', expandNext ? 'true' : 'false');
+      });
+      document.querySelectorAll('.db-feat-row').forEach(function (row) {
+        row.classList.toggle('is-collapsed', !expandNext);
+      });
+    });
+  }
+
+  var diffOnlyToggle = document.getElementById('db-compare-diff-only');
+  if (diffOnlyToggle) {
+    diffOnlyToggle.addEventListener('change', function () {
+      var onlyDiff = diffOnlyToggle.checked;
+      document.querySelectorAll('.db-feat-row').forEach(function (row) {
+        var isSame = row.getAttribute('data-row-same') === '1';
+        row.classList.toggle('is-filtered-out', onlyDiff && isSame);
+      });
+    });
+  }
+
+  // Dynamic Pricing Interval Filter (legacy fallback)
   var pricingTabs = document.querySelectorAll('[data-pricing-filter]');
   var pricingCards = document.querySelectorAll('[data-pricing-group]');
   if (pricingTabs.length && pricingCards.length) {

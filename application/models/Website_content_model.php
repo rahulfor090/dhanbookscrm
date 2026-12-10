@@ -727,16 +727,20 @@ class Website_content_model extends App_Model
      */
     public function get_public_packages()
     {
+        $this->load->helper('dhanbooks_pricing');
+
         if (!isset($this->perfex_saas_model)) {
             if (file_exists(APP_MODULES_PATH . 'perfex_saas/models/Perfex_saas_model.php')) {
                 $this->load->model('perfex_saas/perfex_saas_model');
             } else {
                 return [
-                    'packages'   => [],
-                    'grouped'    => [],
-                    'currency'   => get_base_currency(),
-                    'modules'    => [],
-                    'single_mode'=> false,
+                    'packages'           => [],
+                    'grouped'            => [],
+                    'currency'           => get_base_currency(),
+                    'modules'            => [],
+                    'single_mode'        => false,
+                    'comparison_catalog' => dhanbooks_pricing_comparison_catalog(),
+                    'max_discount_pct'   => 20,
                 ];
             }
         }
@@ -750,8 +754,16 @@ class Website_content_model extends App_Model
             return (int)($pkg->status ?? 0) === 1 && (int)($pkg->is_private ?? 0) !== 1;
         }));
 
-        // Enrich each package with cleanly parsed display properties
+        $visible_packages = [];
+        $max_discount_pct = 0;
+
+        // Enrich each package with cleanly parsed display properties and myBillBook UI metadata
         foreach ($public_packages as $pkg) {
+            $ui = dhanbooks_extract_package_ui_meta($pkg, $currency);
+            if (!$ui['show_on_website']) {
+                continue;
+            }
+
             $custom_repeat = ($pkg->metadata->invoice->recurring ?? '') === 'custom';
             $interval      = $custom_repeat
                 ? (int)($pkg->metadata->invoice->repeat_every_custom ?? 1)
@@ -825,8 +837,8 @@ class Website_content_model extends App_Model
             }
             $pkg->display_limits = $display_limits;
 
-            $display_modules     = [];
-            $module_list_option  = $pkg->metadata->show_modules_list ?? 'yes';
+            $display_modules    = [];
+            $module_list_option = $pkg->metadata->show_modules_list ?? 'yes';
             if ($module_list_option !== 'no' && !empty($pkg->modules)) {
                 foreach ($pkg->modules as $mod_key) {
                     $display_modules[] = $modules[$mod_key]['custom_name'] ?? ucfirst(str_replace('_', ' ', $mod_key));
@@ -834,12 +846,75 @@ class Website_content_model extends App_Model
             }
             $pkg->display_modules = $display_modules;
 
-            $plan_param         = function_exists('perfex_saas_route_id_prefix') ? perfex_saas_route_id_prefix('plan') : 'plan';
-            $pkg->register_url  = site_url('authentication/register') . '?' . urlencode($plan_param) . '=' . urlencode($pkg->slug);
+            $plan_param        = function_exists('perfex_saas_route_id_prefix') ? perfex_saas_route_id_prefix('plan') : 'plan';
+            $pkg->register_url = site_url('authentication/register') . '?' . urlencode($plan_param) . '=' . urlencode($pkg->slug);
+
+            // Pre-format UI price figures
+            $sym = $ui['currency_symbol'];
+            $ui['monthly_formatted']              = dhanbooks_format_pricing_amount($ui['monthly_price'], $sym);
+            $ui['monthly_original_formatted']     = $ui['monthly_original_price'] > $ui['monthly_price']
+                ? dhanbooks_format_pricing_amount($ui['monthly_original_price'], $sym)
+                : '';
+            $ui['annual_formatted']               = dhanbooks_format_pricing_amount($ui['annual_price'], $sym);
+            $ui['annual_original_formatted']      = $ui['annual_original_price'] > $ui['annual_price']
+                ? dhanbooks_format_pricing_amount($ui['annual_original_price'], $sym)
+                : '';
+            $ui['annual_monthly_equiv_formatted'] = dhanbooks_format_pricing_amount($ui['annual_monthly_equiv'], $sym);
+            $ui['annual_savings_formatted']       = $ui['annual_savings'] > 0
+                ? dhanbooks_format_pricing_amount($ui['annual_savings'], $sym)
+                : '';
+
+            $ui['cta_href'] = $ui['cta_url'] !== ''
+                ? (preg_match('/^(https?:\/\/|#|\/)/i', $ui['cta_url']) ? $ui['cta_url'] : site_url($ui['cta_url']))
+                : $pkg->register_url;
+
+            if ($ui['discount_pct'] > $max_discount_pct) {
+                $max_discount_pct = $ui['discount_pct'];
+            }
+
+            if (empty($ui['card_highlights'])) {
+                $auto_highlights = [];
+                $comp            = $ui['comparison'];
+                if (!empty($comp['business_users'])) {
+                    $auto_highlights[] = $comp['business_users'] . ' Business ' . ($comp['business_users'] == '1' ? 'user' : 'users') . ' + Accountant login';
+                }
+                if (!empty($comp['company_profiles'])) {
+                    $auto_highlights[] = $comp['company_profiles'] . ' Company ' . ($comp['company_profiles'] == '1' ? 'profile' : 'profiles');
+                }
+                if (!empty($comp['annual_invoices'])) {
+                    $auto_highlights[] = $comp['annual_invoices'] . ' annual invoices allowance';
+                }
+                if (!empty($comp['warehouse_management']) && strtolower($comp['warehouse_management']) !== 'not included') {
+                    $auto_highlights[] = $comp['warehouse_management'] . ' warehouse management';
+                }
+                if (!empty($comp['customer_support'])) {
+                    $auto_highlights[] = $comp['customer_support'] . ' support';
+                }
+                if (empty($auto_highlights)) {
+                    $auto_highlights = array_slice(array_merge($display_limits, $display_modules), 0, 5);
+                }
+                $ui['card_highlights'] = $auto_highlights;
+            }
+
+            $pkg->ui            = $ui;
+            $visible_packages[] = $pkg;
         }
 
+        usort($visible_packages, function ($a, $b) {
+            $cmp = ($a->ui['sort_order'] <=> $b->ui['sort_order']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $prioA = (int)($a->metadata->priority ?? 0);
+            $prioB = (int)($b->metadata->priority ?? 0);
+            if ($prioA !== $prioB) {
+                return $prioB <=> $prioA;
+            }
+            return ((int)$a->id) <=> ((int)$b->id);
+        });
+
         $grouped = [];
-        foreach ($public_packages as $pkg) {
+        foreach ($visible_packages as $pkg) {
             $alias = $pkg->display_group_alias;
             if (!isset($grouped[$alias])) {
                 $grouped[$alias] = [];
@@ -848,11 +923,13 @@ class Website_content_model extends App_Model
         }
 
         return [
-            'packages'    => $public_packages,
-            'grouped'     => $grouped,
-            'currency'    => $currency,
-            'modules'     => $modules,
-            'single_mode' => function_exists('perfex_saas_is_single_package_mode') ? perfex_saas_is_single_package_mode() : false,
+            'packages'           => $visible_packages,
+            'grouped'            => $grouped,
+            'currency'           => $currency,
+            'modules'            => $modules,
+            'single_mode'        => function_exists('perfex_saas_is_single_package_mode') ? perfex_saas_is_single_package_mode() : false,
+            'comparison_catalog' => dhanbooks_pricing_comparison_catalog(),
+            'max_discount_pct'   => $max_discount_pct > 0 ? $max_discount_pct : 20,
         ];
     }
 

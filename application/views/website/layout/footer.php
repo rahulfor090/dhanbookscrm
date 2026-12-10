@@ -60,6 +60,6 @@
     </div>
 </footer>
 
-<script src="<?= base_url('assets/js/dhanbooks-website.js'); ?>?v=1.0"></script>
+<script src="<?= base_url('assets/js/dhanbooks-website.js'); ?>?v=<?= @filemtime(FCPATH . 'assets/js/dhanbooks-website.js') ?: '2.1'; ?>"></script>
 </body>
 </html>

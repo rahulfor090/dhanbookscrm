@@ -240,7 +240,7 @@
             <p>Live pricing packages fetched directly from our Perfex SaaS package catalog.</p>
         </div>
 
-        <?php $this->load->view('website/partials/pricing_section', ['pricing' => $pricing]); ?>
+        <?php $this->load->view('website/partials/pricing_section', ['pricing' => $pricing, 'show_comparison' => false, 'show_header' => false]); ?>
     </div>
 </section>
 
