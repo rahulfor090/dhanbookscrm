@@ -610,6 +610,19 @@ if (!function_exists('dhanbooks_group_sidebar_menu')) {
             $tools[] = $remaining;
         }
 
+        // Setup drawer trigger (respects native $this->app->show_setup_menu() & RBAC)
+        $CI_ref = function_exists('get_instance') ? @get_instance() : null;
+        if ($CI_ref && isset($CI_ref->app) && $CI_ref->app->show_setup_menu() == true && (is_staff_member() || is_admin())) {
+            $setupNode = dhanbooks_make_sidebar_node(
+                'setup_drawer',
+                _l('setting_bar_heading', '', false) ?: 'Setup',
+                'fa fa-cog',
+                '#'
+            );
+            $setupNode['href_attributes'] = ['class' => 'open-customizer'];
+            $tools[] = $setupNode;
+        }
+
         return [
             [
                 'key'   => 'general',

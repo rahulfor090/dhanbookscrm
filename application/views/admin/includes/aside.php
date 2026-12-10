@@ -212,7 +212,7 @@ $quickCreateItems = ($isDhanBooksTheme && function_exists('dhanbooks_sidebar_qui
             <a href="#" class="open-customizer db-footer-settings-link">
                 <i class="fa fa-cog menu-icon"></i>
                 <span class="menu-text">
-                    Settings
+                    <?= _l('setting_bar_heading'); ?>
                     <?php
                     if ($modulesNeedsUpgrade = $this->app_modules->number_of_modules_that_require_database_upgrade()) {
                         echo '<span class="badge menu-badge !tw-bg-warning-600">' . $modulesNeedsUpgrade . '</span>';

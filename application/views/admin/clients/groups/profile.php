@@ -6,8 +6,19 @@
 </h4>
 <?php } ?>
 
+<?php
+$return_to_invoice = trim((string)($this->input->get('return_to_invoice', true) ?: $this->input->post('return_to_invoice', true)));
+$isValidReturnInvoice = ($return_to_invoice !== '' && strpos($return_to_invoice, admin_url('invoices/invoice')) === 0);
+?>
+<?php if ($isValidReturnInvoice && !isset($client)) { ?>
+<div class="alert alert-info tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-2">
+    <span><i class="fa-solid fa-file-invoice tw-mr-1"></i> Adding a new customer for your invoice. Click <strong>Save</strong> to return automatically with your invoice draft preserved.</span>
+    <a href="<?= e($return_to_invoice); ?>" class="btn btn-default btn-xs">Back to Invoice</a>
+</div>
+<?php } ?>
 <div class="row">
     <?= form_open($this->uri->uri_string(), ['class' => 'client-form', 'autocomplete' => 'off']); ?>
+    <input type="hidden" name="return_to_invoice" value="<?= e($isValidReturnInvoice ? $return_to_invoice : ''); ?>" />
     <div class="additional"></div>
     <div class="col-md-12">
         <div class="horizontal-scrollable-tabs panel-full-width-tabs">

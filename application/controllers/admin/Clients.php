@@ -87,6 +87,12 @@ class Clients extends AdminController
 
                 $data = $this->input->post();
 
+                $return_to_invoice = '';
+                if (isset($data['return_to_invoice'])) {
+                    $return_to_invoice = trim((string)$data['return_to_invoice']);
+                    unset($data['return_to_invoice']);
+                }
+
                 $save_and_add_contact = false;
                 if (isset($data['save_and_add_contact'])) {
                     unset($data['save_and_add_contact']);
@@ -101,6 +107,10 @@ class Clients extends AdminController
                 if ($id) {
                     set_alert('success', _l('added_successfully', _l('client')));
                     if ($save_and_add_contact == false) {
+                        if ($return_to_invoice !== '' && strpos($return_to_invoice, admin_url('invoices/invoice')) === 0) {
+                            $sep = strpos($return_to_invoice, '?') === false ? '?' : '&';
+                            redirect($return_to_invoice . $sep . 'customer_id=' . (int)$id);
+                        }
                         redirect(admin_url('clients/client/' . $id));
                     } else {
                         redirect(admin_url('clients/client/' . $id . '?group=contacts&new_contact=true'));

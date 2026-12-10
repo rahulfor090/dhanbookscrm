@@ -39,16 +39,33 @@
                     <div class="form-group select-placeholder">
                         <label for="clientid"
                             class="control-label"><?= _l('invoice_select_customer'); ?></label>
-                        <select id="clientid" name="clientid" data-live-search="true" data-width="100%"
-                            class="ajax-search<?= isset($invoice) && empty($invoice->clientid) ? ' customer-removed' : ''; ?>"
-                            data-none-selected-text="<?= _l('dropdown_non_selected_tex'); ?>">
-                            <?php $selected = isset($invoice) ? $invoice->clientid : ($customer_id ?? ''); ?>
-                            <?php if ($selected != '') {
-                                $rel_data = get_relation_data('customer', $selected);
-                                $rel_val  = get_relation_values($rel_data, 'customer');
-                                echo '<option value="' . $rel_val['id'] . '" selected>' . $rel_val['name'] . '</option>';
-                            } ?>
-                        </select>
+                        <?php $can_create_customer = staff_can('create', 'customers'); ?>
+                        <div class="<?= $can_create_customer ? 'db-client-select-row' : ''; ?>">
+                            <div class="<?= $can_create_customer ? 'db-client-select-wrap' : ''; ?>">
+                                <select id="clientid" name="clientid" data-live-search="true" data-width="100%"
+                                    class="ajax-search<?= isset($invoice) && empty($invoice->clientid) ? ' customer-removed' : ''; ?>"
+                                    data-none-selected-text="<?= _l('dropdown_non_selected_tex'); ?>">
+                                    <?php $selected = $this->input->get('customer_id') ?: (isset($invoice) ? $invoice->clientid : ($customer_id ?? '')); ?>
+                                    <?php if ($selected != '') {
+                                        $rel_data = get_relation_data('customer', $selected);
+                                        $rel_val  = get_relation_values($rel_data, 'customer');
+                                        echo '<option value="' . $rel_val['id'] . '" selected>' . $rel_val['name'] . '</option>';
+                                    } ?>
+                                </select>
+                            </div>
+                            <?php if ($can_create_customer) { ?>
+                            <a href="<?= admin_url('clients/client'); ?>"
+                                id="db-add-customer-btn"
+                                class="btn btn-default db-client-add-btn"
+                                data-client-create-url="<?= admin_url('clients/client'); ?>"
+                                data-toggle="tooltip"
+                                data-placement="top"
+                                title="Add New Customer"
+                                aria-label="Add New Customer">
+                                <i class="fa-solid fa-plus"></i>
+                            </a>
+                            <?php } ?>
+                        </div>
                     </div>
                 </div>
                 <?php
