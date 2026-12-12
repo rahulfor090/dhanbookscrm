@@ -97,6 +97,11 @@ function perfex_saas_validate_limits($data, $admin = null)
         throw new \Exception("Unsupported limitation filter: $filter", 1);
     }
 
+    // Staff (Business User vs Accountant) and Annual Invoices are enforced by Dhanbooks_subscription_model
+    if (in_array($limit_name, ['staff', 'invoices'], true)) {
+        return $data;
+    }
+
     // Get the tenant 
     $tenant = perfex_saas_tenant();
 

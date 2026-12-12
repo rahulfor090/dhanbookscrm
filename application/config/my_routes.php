@@ -11,6 +11,12 @@ if (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) {
     $route['solutions']                                 = 'website/solutions';
     $route['solutions/(:any)']                          = 'website/solution/$1';
     $route['pricing']                                   = 'website/pricing';
+    $route['book-free-demo']                            = 'website/book_demo';
+    $route['book-free-demo/slots']                      = 'website/demo_slots';
+    $route['book-free-demo/submit']                     = 'website/submit_demo';
+    $route['book-free-demo/manage']                     = 'website/manage_demo';
+    $route['book-free-demo/reschedule']                 = 'website/reschedule_demo';
+    $route['book-free-demo/cancel']                     = 'website/cancel_demo';
     $route['resources/blog']                            = 'website/blog';
     $route['resources/blog/(:any)']                     = 'website/blog_post/$1';
     $route['resources/help-center']                     = 'website/help_center';

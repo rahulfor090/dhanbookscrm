@@ -31,6 +31,7 @@
                 <h4>Resources &amp; Plans</h4>
                 <ul>
                     <li><a href="<?= site_url('pricing'); ?>">Pricing &amp; Packages</a></li>
+                    <li><a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1">Book Free Demo</a></li>
                     <li><a href="<?= site_url('resources/blog'); ?>">Blog &amp; Insights</a></li>
                     <li><a href="<?= site_url('resources/help-center'); ?>">Help Center</a></li>
                     <li><a href="<?= site_url('resources/faqs'); ?>">FAQs</a></li>
@@ -59,6 +60,24 @@
         </div>
     </div>
 </footer>
+
+<!-- Book Free Demo Modal -->
+<div class="db-demo-modal-backdrop" id="dbDemoModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="dbDemoModalHeading">
+    <div class="db-demo-modal-dialog">
+        <div class="db-demo-modal-header">
+            <div>
+                <span class="db-demo-modal-eyebrow">Personalized 30-Min Live Walkthrough</span>
+                <h2 id="dbDemoModalHeading">Book Your Free Dhan Books Demo</h2>
+            </div>
+            <button type="button" class="db-demo-modal-close" id="db-close-demo-modal" aria-label="Close Demo Modal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="db-demo-modal-body">
+            <?php $this->load->view('website/partials/demo_booking_widget', ['widget_id' => 'db-demo-widget-modal']); ?>
+        </div>
+    </div>
+</div>
 
 <script src="<?= base_url('assets/js/dhanbooks-website.js'); ?>?v=<?= @filemtime(FCPATH . 'assets/js/dhanbooks-website.js') ?: '2.1'; ?>"></script>
 </body>

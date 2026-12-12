@@ -435,6 +435,11 @@ if (!function_exists('dhanbooks_group_sidebar_menu')) {
             $general[] = dhanbooks_make_sidebar_node('items_direct', 'Items', 'fa-solid fa-cube', admin_url('invoice_items'));
         }
 
+        // Warehouses (Single / Multiple Warehouse Management)
+        if (is_admin() || staff_can('view', 'warehouses')) {
+            $general[] = dhanbooks_make_sidebar_node('warehouses', 'Warehouses', 'fa-solid fa-warehouse', admin_url('warehouses'));
+        }
+
         // Sales (existing Invoices, Proposals, Estimates, Credit Notes, etc.)
         if ($sales = $pull('sales')) {
             $sales['icon'] = 'fa-solid fa-tag';
@@ -600,7 +605,16 @@ if (!function_exists('dhanbooks_group_sidebar_menu')) {
             $tools[] = dhanbooks_make_sidebar_node('sms_marketing', 'SMS Marketing', 'fa-regular fa-comment-dots', '#', $mkt_children);
         }
 
-        // Website Content & Utilities + any additional installed Perfex modules
+        // Website Content & Utilities + Subscription, Security & Demo Bookings + any additional installed Perfex modules
+        if (is_admin() || staff_can('view', 'subscription_management')) {
+            $tools[] = dhanbooks_make_sidebar_node('dhanbooks_subscription', 'Subscription & Limits', 'fa-solid fa-crown', admin_url('subscription'));
+        }
+        if (is_admin() || staff_can('view', 'session_security') || staff_can('manage', 'session_security')) {
+            $tools[] = dhanbooks_make_sidebar_node('dhanbooks_security', 'Login & IP Security', 'fa-solid fa-shield-halved', admin_url('session_security'));
+        }
+        if (dhanbooks_is_public_saas_site() && (is_admin() || staff_can('view', 'demo_bookings'))) {
+            $tools[] = dhanbooks_make_sidebar_node('dhanbooks_demo_bookings', 'Demo Bookings', 'fa-regular fa-calendar-check', admin_url('demo_bookings'));
+        }
         foreach (['dhanbooks_website', 'utilities'] as $known_slug) {
             if ($item = $pull($known_slug)) {
                 $tools[] = $item;
@@ -642,3 +656,434 @@ if (!function_exists('dhanbooks_group_sidebar_menu')) {
         ];
     }
 }
+
+// ============================================================================
+// DHANBOOKS SINGLE-SESSION SECURITY, RBAC & SUBSCRIPTION LIMIT ENFORCEMENT
+// ============================================================================
+
+if (!function_exists('dhanbooks_set_forced_logout_cookie')) {
+    function dhanbooks_set_forced_logout_cookie($message)
+    {
+        $isSecure = (function_exists('is_https') && is_https())
+            || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $prefix = defined('APP_COOKIE_PREFIX') ? APP_COOKIE_PREFIX : '';
+        if (PHP_VERSION_ID >= 70300) {
+            @setcookie($prefix . 'db_forced_logout_msg', (string) $message, [
+                'expires'  => time() + 120,
+                'path'     => '/',
+                'secure'   => $isSecure,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        } else {
+            @setcookie($prefix . 'db_forced_logout_msg', (string) $message, time() + 120, '/', '', $isSecure, true);
+        }
+    }
+}
+
+if (!function_exists('dhanbooks_consume_forced_logout_message')) {
+    function dhanbooks_consume_forced_logout_message()
+    {
+        $prefix     = defined('APP_COOKIE_PREFIX') ? APP_COOKIE_PREFIX : '';
+        $cookieName = $prefix . 'db_forced_logout_msg';
+        $msg        = '';
+
+        if (!empty($_COOKIE[$cookieName])) {
+            $msg = trim((string) $_COOKIE[$cookieName]);
+            if (PHP_VERSION_ID >= 70300) {
+                @setcookie($cookieName, '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+            } else {
+                @setcookie($cookieName, '', time() - 3600, '/', '', false, true);
+            }
+            unset($_COOKIE[$cookieName]);
+        } elseif (!empty($_GET['session_expired']) && $_GET['session_expired'] === 'another_device') {
+            $msg = 'Your account has been logged in from another device or browser. You have been logged out for security reasons.';
+        }
+
+        return $msg;
+    }
+}
+
+if (!function_exists('dhanbooks_enforce_single_session')) {
+    function dhanbooks_enforce_single_session($area = 'admin')
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        $CI = &get_instance();
+        $controller = strtolower((string) $CI->router->fetch_class());
+        if (in_array($controller, ['authentication', 'session_security', 'website'], true)) {
+            return;
+        }
+
+        if ($area === 'admin' && (!function_exists('is_staff_logged_in') || !is_staff_logged_in())) {
+            return;
+        }
+        if ($area === 'client' && (!function_exists('is_client_logged_in') || !is_client_logged_in())) {
+            return;
+        }
+        if ($area === 'client' && $CI->session->userdata('logged_in_as_client') && function_exists('is_staff_logged_in') && is_staff_logged_in()) {
+            return;
+        }
+
+        $CI->load->model('dhanbooks_security_model');
+        $res = $CI->dhanbooks_security_model->validate_current_session(true);
+        if (!$res['valid']) {
+            $loginUrl = ($area === 'admin')
+                ? admin_url('authentication?session_expired=another_device')
+                : site_url('authentication/login?session_expired=another_device');
+
+            dhanbooks_set_forced_logout_cookie($res['message']);
+            $CI->load->model('authentication_model');
+            $CI->authentication_model->logout($area === 'admin', false);
+
+            $accept = (string) ($CI->input->get_request_header('Accept') ?? '');
+            if ($CI->input->is_ajax_request() || stripos($accept, 'application/json') !== false) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'logged_out' => true,
+                    'reason'     => $res['reason'],
+                    'message'    => $res['message'],
+                    'redirect'   => $loginUrl,
+                ]);
+                exit;
+            }
+
+            redirect($loginUrl);
+            exit;
+        }
+    }
+}
+
+hooks()->add_action('pre_admin_init', function () {
+    dhanbooks_enforce_single_session('admin');
+}, 1);
+
+hooks()->add_action('clients_init', function () {
+    dhanbooks_enforce_single_session('client');
+}, 1);
+
+hooks()->add_action('after_admin_login_form_start', function () {
+    $msg = dhanbooks_consume_forced_logout_message();
+    if ($msg !== '') {
+        echo '<div class="alert alert-danger" role="alert"><i class="fa-solid fa-shield-halved"></i> ' . e($msg) . '</div>';
+    }
+});
+
+hooks()->add_action('clients_login_form_start', function () {
+    $msg = dhanbooks_consume_forced_logout_message();
+    if ($msg !== '') {
+        echo '<div class="alert alert-danger" role="alert"><i class="fa-solid fa-shield-halved"></i> ' . e($msg) . '</div>';
+    }
+});
+
+// Register DhanBooks RBAC capabilities
+hooks()->add_filter('staff_permissions', function ($corePermissions, $data) {
+    $corePermissions['warehouses'] = [
+        'name'         => 'Warehouses',
+        'capabilities' => [
+            'view'   => _l('permission_view'),
+            'create' => _l('permission_create'),
+            'edit'   => _l('permission_edit'),
+            'delete' => _l('permission_delete'),
+        ],
+    ];
+    $corePermissions['subscription_management'] = [
+        'name'         => 'Subscription & Package Usage',
+        'capabilities' => [
+            'view' => _l('permission_view'),
+            'edit' => 'Upgrade / Manage Subscription',
+        ],
+    ];
+    $corePermissions['session_security'] = [
+        'name'         => 'Login Sessions & IP Security',
+        'capabilities' => [
+            'view'   => _l('permission_view'),
+            'manage' => 'Terminate Sessions',
+        ],
+    ];
+    if (dhanbooks_is_public_saas_site()) {
+        $corePermissions['demo_bookings'] = [
+            'name'         => 'Demo Bookings Management',
+            'capabilities' => [
+                'view'   => _l('permission_view'),
+                'edit'   => 'Approve / Reschedule / Assign',
+                'delete' => 'Cancel / Delete',
+            ],
+        ];
+    }
+    return $corePermissions;
+}, 10, 2);
+
+// Ensure the 5 standard roles exist in the workspace
+hooks()->add_action('admin_init', function () {
+    static $rolesEnsured = false;
+    if ($rolesEnsured) {
+        return;
+    }
+    $rolesEnsured = true;
+    if (get_option('dhanbooks_standard_roles_v1') !== '1') {
+        $CI = &get_instance();
+        $CI->load->model('dhanbooks_subscription_model');
+        $CI->dhanbooks_subscription_model->ensure_standard_roles();
+        if (get_option('dhanbooks_standard_roles_v1') === '') {
+            add_option('dhanbooks_standard_roles_v1', '1');
+        } else {
+            update_option('dhanbooks_standard_roles_v1', '1');
+        }
+    }
+}, 5);
+
+if (!function_exists('dhanbooks_upgrade_packages_url')) {
+    function dhanbooks_upgrade_packages_url()
+    {
+        if (function_exists('is_staff_logged_in') && is_staff_logged_in()) {
+            return admin_url('subscription');
+        }
+        if (function_exists('is_client_logged_in') && is_client_logged_in()) {
+            return site_url('clients/?subscription');
+        }
+        return site_url('pricing');
+    }
+}
+
+if (!function_exists('dhanbooks_upgrade_action_url')) {
+    function dhanbooks_upgrade_action_url()
+    {
+        if (function_exists('is_staff_logged_in') && is_staff_logged_in()) {
+            if (function_exists('perfex_saas_is_tenant') && perfex_saas_is_tenant() && function_exists('perfex_saas_tenant_is_enabled') && perfex_saas_tenant_is_enabled('client_bridge')) {
+                return admin_url('billing/my_account?redirect=clients/?subscription');
+            }
+            return admin_url('subscription');
+        }
+        if (function_exists('is_client_logged_in') && is_client_logged_in()) {
+            return site_url('clients/?subscription');
+        }
+        return site_url('pricing');
+    }
+}
+
+if (!function_exists('dhanbooks_format_limit_popup_payload')) {
+    function dhanbooks_format_limit_popup_payload(array $limitCheck)
+    {
+        $CI = &get_instance();
+        $CI->load->helper('dhanbooks_pricing');
+
+        $pkg        = $limitCheck['package'] ?? null;
+        $rawOptions = $limitCheck['upgrade_options'] ?? [];
+        $formatted  = [];
+
+        foreach ($rawOptions as $opt) {
+            $ui     = $opt->ui ?? (function_exists('dhanbooks_extract_package_ui_meta') ? dhanbooks_extract_package_ui_meta($opt) : []);
+            $limits = $opt->limits ?? [];
+            $sym    = $ui['currency_symbol'] ?? '₹';
+            $mEq    = !empty($ui['annual_monthly_equiv']) ? $ui['annual_monthly_equiv'] : ($ui['monthly_price'] ?? ($opt->price ?? 0));
+            $priceLabel = function_exists('dhanbooks_format_pricing_amount')
+                ? dhanbooks_format_pricing_amount($mEq, $sym) . '/mo'
+                : ($sym . $mEq . '/mo');
+
+            $highlights = [];
+            if (isset($limits['business_users'])) {
+                $highlights[] = ($limits['business_users'] === -1 ? 'Unlimited' : $limits['business_users']) . ' Business Users' . (!empty($limits['accountant_included']) ? ' + Accountant Login' : '');
+            }
+            if (isset($limits['company_profiles'])) {
+                $highlights[] = ($limits['company_profiles'] === -1 ? 'Unlimited' : $limits['company_profiles']) . ' Company Profile' . ($limits['company_profiles'] == 1 ? '' : 's');
+            }
+            if (isset($limits['annual_invoices'])) {
+                $highlights[] = ($limits['annual_invoices'] === -1 ? 'Unlimited' : number_format((int) $limits['annual_invoices'])) . ' Annual Invoices';
+            }
+            if (isset($limits['warehouse_mode'])) {
+                $highlights[] = $limits['warehouse_mode'] === 'single' ? 'Single Warehouse' : ($limits['warehouse_mode'] === 'multiple' ? 'Multiple Warehouses' : 'No Warehouse');
+            }
+
+            $upgradeUrl = dhanbooks_upgrade_action_url();
+            if (function_exists('is_client_logged_in') && is_client_logged_in() && !empty($opt->slug)) {
+                $upgradeUrl = site_url('clients/packages/' . $opt->slug . '/select');
+            }
+
+            $formatted[] = [
+                'id'          => (int) $opt->id,
+                'name'        => (string) $opt->name,
+                'slug'        => (string) ($opt->slug ?? ''),
+                'tagline'     => (string) ($ui['tagline'] ?? ''),
+                'accent'      => (string) ($ui['theme_data']['color'] ?? '#4F46E5'),
+                'price_label' => $priceLabel,
+                'highlights'  => $highlights,
+                'upgrade_url' => $upgradeUrl,
+            ];
+        }
+
+        $isAllowed = !empty($limitCheck['allowed']);
+
+        return [
+            'success'              => $isAllowed,
+            'limit_exceeded'       => !$isAllowed,
+            'resource'             => (string) ($limitCheck['resource'] ?? ''),
+            'title'                => (string) ($limitCheck['title'] ?? 'Plan Limit Reached!'),
+            'message'              => (string) ($limitCheck['message'] ?? ''),
+            'upgrade_message'      => (string) ($limitCheck['upgrade_message'] ?? ''),
+            'current_package_name' => $pkg ? (string) $pkg->name : 'Current',
+            'allowed_limit'        => (int) ($limitCheck['limit'] ?? 0),
+            'current_usage'        => (int) ($limitCheck['usage'] ?? 0),
+            'remaining'            => (int) ($limitCheck['remaining'] ?? 0),
+            'upgrade_options'      => $formatted,
+            'upgrade_url'          => dhanbooks_upgrade_action_url(),
+            'packages_url'         => dhanbooks_upgrade_packages_url(),
+        ];
+    }
+}
+
+if (!function_exists('dhanbooks_trigger_limit_exceeded_response')) {
+    function dhanbooks_trigger_limit_exceeded_response(array $limitCheck, $redirectUrl = '')
+    {
+        $CI      = &get_instance();
+        $payload = dhanbooks_format_limit_popup_payload($limitCheck);
+
+        // Audit limit hit
+        $CI->load->model('dhanbooks_security_model');
+        $CI->dhanbooks_security_model->log_audit(
+            is_staff_logged_in() ? 'staff' : 'contact',
+            is_staff_logged_in() ? (int) get_staff_user_id() : (int) get_contact_user_id(),
+            'subscription_limit_blocked',
+            $payload['resource'],
+            null,
+            ['package' => $payload['current_package_name'], 'limit' => $payload['allowed_limit'], 'usage' => $payload['current_usage']]
+        );
+
+        $accept = (string) ($CI->input->get_request_header('Accept') ?? '');
+        if ($CI->input->is_ajax_request() || stripos($accept, 'application/json') !== false) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($payload);
+            exit;
+        }
+
+        $CI->session->set_flashdata('db_limit_popup', json_encode($payload));
+        set_alert('danger', $payload['message']);
+        redirect($redirectUrl ?: (previous_url() ?: admin_url()));
+        exit;
+    }
+}
+
+// Enforce Business User vs Accountant limits before creating/updating/reactivating staff
+hooks()->add_filter('before_create_staff_member', function ($data) {
+    $CI = &get_instance();
+    $CI->load->model('dhanbooks_subscription_model');
+    $isAccountant = $CI->dhanbooks_subscription_model->is_accountant_role_id($data['role'] ?? null);
+    $resource     = $isAccountant ? 'accountants' : 'business_users';
+    $limitCheck   = $CI->dhanbooks_subscription_model->check_resource_limit($resource, null, true);
+
+    if (!$limitCheck['allowed']) {
+        dhanbooks_trigger_limit_exceeded_response($limitCheck, admin_url('staff'));
+    }
+    return $data;
+}, -1);
+
+hooks()->add_filter('before_update_staff_member', function ($data, $id) {
+    $CI = &get_instance();
+    $CI->load->model('dhanbooks_subscription_model');
+    $existing = $CI->db->select('staffid, role, active')->where('staffid', (int) $id)->get(db_prefix() . 'staff')->row();
+    if (!$existing) {
+        return $data;
+    }
+
+    $wasAcc = $CI->dhanbooks_subscription_model->is_accountant_role_id($existing->role);
+    $newRole = isset($data['role']) ? $data['role'] : $existing->role;
+    $nowAcc = $CI->dhanbooks_subscription_model->is_accountant_role_id($newRole);
+    $nowActive = isset($data['active']) ? (int) (bool) $data['active'] : (int) $existing->active;
+
+    if ($nowActive === 1 && ((int) $existing->active === 0 || $wasAcc !== $nowAcc)) {
+        $resource   = $nowAcc ? 'accountants' : 'business_users';
+        $limitCheck = $CI->dhanbooks_subscription_model->check_resource_limit($resource, null, true);
+        if (!$limitCheck['allowed']) {
+            dhanbooks_trigger_limit_exceeded_response($limitCheck, admin_url('staff/member/' . $id));
+        }
+    }
+    return $data;
+}, -1, 2);
+
+hooks()->add_filter('before_staff_status_change', function ($status, $id) {
+    if ((int) $status === 1) {
+        $CI = &get_instance();
+        $CI->load->model('dhanbooks_subscription_model');
+        $existing = $CI->db->select('staffid, role, active')->where('staffid', (int) $id)->get(db_prefix() . 'staff')->row();
+        if ($existing && (int) $existing->active === 0) {
+            $isAcc      = $CI->dhanbooks_subscription_model->is_accountant_role_id($existing->role);
+            $limitCheck = $CI->dhanbooks_subscription_model->check_resource_limit($isAcc ? 'accountants' : 'business_users', null, true);
+            if (!$limitCheck['allowed']) {
+                dhanbooks_trigger_limit_exceeded_response($limitCheck, admin_url('staff'));
+            }
+        }
+    }
+    return $status;
+}, -1, 2);
+
+// Enforce Annual Invoice Limit before creating an invoice (skip SaaS subscription billing invoices)
+hooks()->add_filter('before_invoice_added', function ($hookData) {
+    $data    = $hookData['data'] ?? [];
+    $saasCol = function_exists('perfex_saas_column') ? perfex_saas_column('packageid') : 'perfex_saas_packageid';
+    if (!empty($data[$saasCol])) {
+        return $hookData;
+    }
+
+    $CI = &get_instance();
+    $CI->load->model('dhanbooks_subscription_model');
+    $limitCheck = $CI->dhanbooks_subscription_model->check_resource_limit('annual_invoices', null, true);
+    if (!$limitCheck['allowed']) {
+        dhanbooks_trigger_limit_exceeded_response($limitCheck, admin_url('invoices'));
+    }
+    return $hookData;
+}, -1);
+
+// Enforce Company Profile limit inside Perfex SaaS company creation
+hooks()->add_filter('perfex_saas_module_tenant_data_payload', function ($payload) {
+    $data   = $payload['data'] ?? [];
+    $tenant = $payload['tenant'] ?? null;
+    if (empty($tenant->id) && !empty($data['clientid'])) {
+        $CI = &get_instance();
+        $CI->load->model('dhanbooks_subscription_model');
+        $limitCheck = $CI->dhanbooks_subscription_model->check_resource_limit('company_profiles', (int) $data['clientid'], true);
+        if (!$limitCheck['allowed']) {
+            $payload['error'] = $limitCheck['message'];
+        }
+    }
+    return $payload;
+}, -1);
+
+// Render Upgrade Popup Modal & Single-Session JS Heartbeat in Admin Footer
+hooks()->add_action('app_admin_footer', function () {
+    $CI = &get_instance();
+    $CI->load->view('includes/subscription_limit_modal');
+    $initialPopup = $CI->session->flashdata('db_limit_popup');
+    $jsV          = @filemtime(FCPATH . 'assets/js/dhanbooks-subscription-popup.js') ?: '1.0';
+    echo '<script>';
+    if (function_exists('is_staff_logged_in') && is_staff_logged_in()) {
+        echo 'window.DHANBOOKS_SESSION_CHECK_URL = ' . json_encode(site_url('session_security/check?area=admin')) . ';';
+    }
+    if (!empty($initialPopup)) {
+        echo 'window.DHANBOOKS_INITIAL_LIMIT_POPUP = ' . $initialPopup . ';';
+    }
+    echo '</script>';
+    echo '<script src="' . base_url('assets/js/dhanbooks-subscription-popup.js') . '?v=' . $jsV . '"></script>';
+}, 99);
+
+// Render Upgrade Popup Modal & Single-Session JS Heartbeat in Client Portal Footer
+hooks()->add_action('app_customers_footer', function () {
+    $CI = &get_instance();
+    $CI->load->view('includes/subscription_limit_modal');
+    $initialPopup = $CI->session->flashdata('db_limit_popup');
+    $jsV          = @filemtime(FCPATH . 'assets/js/dhanbooks-subscription-popup.js') ?: '1.0';
+    echo '<script>';
+    if (function_exists('is_client_logged_in') && is_client_logged_in()) {
+        echo 'window.DHANBOOKS_SESSION_CHECK_URL = ' . json_encode(site_url('session_security/check?area=client')) . ';';
+    }
+    if (!empty($initialPopup)) {
+        echo 'window.DHANBOOKS_INITIAL_LIMIT_POPUP = ' . $initialPopup . ';';
+    }
+    echo '</script>';
+    echo '<script src="' . base_url('assets/js/dhanbooks-subscription-popup.js') . '?v=' . $jsV . '"></script>';
+}, 99);

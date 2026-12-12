@@ -150,4 +150,276 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!isOpen) item.classList.add('is-open');
     });
   });
+
+  // ==================== BOOK FREE DEMO MODAL & CALENDAR ====================
+  var demoModal = document.getElementById('dbDemoModal');
+  var closeDemoBtn = document.getElementById('db-close-demo-modal');
+
+  function openDemoModal() {
+    if (!demoModal) return;
+    demoModal.classList.add('is-open');
+    demoModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDemoModal() {
+    if (!demoModal) return;
+    demoModal.classList.remove('is-open');
+    demoModal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-open-demo-modal="1"]').forEach(function (trigger) {
+    trigger.addEventListener('click', function (e) {
+      if (demoModal) {
+        e.preventDefault();
+        openDemoModal();
+      }
+    });
+  });
+  if (closeDemoBtn) {
+    closeDemoBtn.addEventListener('click', closeDemoModal);
+  }
+  if (demoModal) {
+    demoModal.addEventListener('click', function (e) {
+      if (e.target === demoModal) closeDemoModal();
+    });
+  }
+
+  document.querySelectorAll('.db-demo-widget').forEach(function (widget) {
+    var slotsUrl  = widget.getAttribute('data-slots-url');
+    var submitUrl = widget.getAttribute('data-submit-url');
+    var todayIst  = widget.getAttribute('data-today-ist');
+    var blocked   = [];
+    var allowedWd = [1, 2, 3, 4, 5, 6];
+    try { blocked = JSON.parse(widget.getAttribute('data-blocked-dates') || '[]'); } catch (e) {}
+    try { allowedWd = JSON.parse(widget.getAttribute('data-allowed-weekdays') || '[1,2,3,4,5,6]'); } catch (e) {}
+
+    var formPane    = widget.querySelector('.db-demo-form-pane');
+    var confirmPane = widget.querySelector('.db-demo-confirm-pane');
+    var form        = widget.querySelector('.db-demo-form');
+    var alertBox    = widget.querySelector('.db-demo-alert');
+    var dateInput   = widget.querySelector('.db-demo-date-input');
+    var slotInput   = widget.querySelector('.db-demo-slot-input');
+    var tzSelect    = widget.querySelector('.db-demo-tz-select');
+    var monthLabel  = widget.querySelector('.db-cal-month-label');
+    var daysGrid    = widget.querySelector('.db-demo-cal-days');
+    var slotsGrid   = widget.querySelector('.db-demo-slots-grid');
+    var dateTextEl  = widget.querySelector('.db-demo-selected-date-text');
+    var submitBtn   = widget.querySelector('.db-demo-submit-btn');
+
+    var todayParts = todayIst.split('-').map(Number);
+    var viewYear   = todayParts[0];
+    var viewMonth  = todayParts[1] - 1;
+    var selectedDate = '';
+
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function toYmd(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+    function isDateSelectable(ymd) {
+      if (ymd < todayIst) return false;
+      if (blocked.indexOf(ymd) !== -1) return false;
+      var parts = ymd.split('-').map(Number);
+      var dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      var wd = dt.getUTCDay() === 0 ? 7 : dt.getUTCDay();
+      return allowedWd.indexOf(wd) !== -1;
+    }
+
+    function showError(msg) {
+      if (!alertBox) return;
+      alertBox.className = 'db-demo-alert is-error';
+      alertBox.textContent = msg;
+      alertBox.style.display = 'block';
+    }
+    function clearError() {
+      if (!alertBox) return;
+      alertBox.style.display = 'none';
+    }
+
+    function loadSlotsFor(ymd) {
+      if (!slotsGrid || !slotsUrl) return;
+      slotInput.value = '';
+      dateInput.value = ymd;
+      if (dateTextEl) dateTextEl.textContent = ymd;
+      slotsGrid.innerHTML = '<div style="grid-column:1/-1;color:#64748B;font-size:0.85rem;">Loading available slots...</div>';
+
+      var tz = tzSelect ? tzSelect.value : 'Asia/Kolkata';
+      fetch(slotsUrl + '?date=' + encodeURIComponent(ymd) + '&timezone=' + encodeURIComponent(tz))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          slotsGrid.innerHTML = '';
+          if (!res.date_valid) {
+            slotsGrid.innerHTML = '<div style="grid-column:1/-1;color:#B91C1C;font-size:0.85rem;">' + (res.date_message || 'Date unavailable') + '</div>';
+            return;
+          }
+          var slots = res.slots || [];
+          if (!slots.length) {
+            slotsGrid.innerHTML = '<div style="grid-column:1/-1;color:#64748B;font-size:0.85rem;">No slots configured for this date.</div>';
+            return;
+          }
+          var firstPicked = false;
+          slots.forEach(function (s) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'db-slot-btn';
+            btn.textContent = s.display_label + (!s.available ? ' (' + s.status_text + ')' : '');
+            btn.disabled = !s.available;
+            if (s.available && !firstPicked) {
+              firstPicked = true;
+              btn.classList.add('is-selected');
+              slotInput.value = String(s.id);
+            }
+            btn.addEventListener('click', function () {
+              slotsGrid.querySelectorAll('.db-slot-btn').forEach(function (b) { b.classList.remove('is-selected'); });
+              btn.classList.add('is-selected');
+              slotInput.value = String(s.id);
+            });
+            slotsGrid.appendChild(btn);
+          });
+        })
+        .catch(function () {
+          slotsGrid.innerHTML = '<div style="grid-column:1/-1;color:#B91C1C;font-size:0.85rem;">Failed to load slots. Please retry.</div>';
+        });
+    }
+
+    function renderCalendar() {
+      if (!daysGrid || !monthLabel) return;
+      var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      monthLabel.textContent = months[viewMonth] + ' ' + viewYear;
+      daysGrid.innerHTML = '';
+
+      var firstDay = new Date(Date.UTC(viewYear, viewMonth, 1));
+      var startOffset = (firstDay.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+      var daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+      for (var i = 0; i < startOffset; i++) {
+        var blank = document.createElement('span');
+        blank.className = 'db-cal-day is-blank';
+        daysGrid.appendChild(blank);
+      }
+
+      for (var d = 1; d <= daysInMonth; d++) {
+        (function (dayNum) {
+          var ymd = toYmd(viewYear, viewMonth, dayNum);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'db-cal-day';
+          btn.textContent = String(dayNum);
+          var selectable = isDateSelectable(ymd);
+          btn.disabled = !selectable;
+          if (ymd === todayIst) btn.classList.add('is-today');
+          if (ymd === selectedDate) btn.classList.add('is-selected');
+
+          btn.addEventListener('click', function () {
+            selectedDate = ymd;
+            renderCalendar();
+            loadSlotsFor(ymd);
+          });
+          daysGrid.appendChild(btn);
+        })(d);
+      }
+    }
+
+    // Pick first available date starting from today
+    for (var offset = 0; offset < 30; offset++) {
+      var probe = new Date(Date.UTC(todayParts[0], todayParts[1] - 1, todayParts[2] + offset));
+      var probeYmd = toYmd(probe.getUTCFullYear(), probe.getUTCMonth(), probe.getUTCDate());
+      if (isDateSelectable(probeYmd)) {
+        selectedDate = probeYmd;
+        viewYear = probe.getUTCFullYear();
+        viewMonth = probe.getUTCMonth();
+        break;
+      }
+    }
+
+    renderCalendar();
+    if (selectedDate) {
+      loadSlotsFor(selectedDate);
+    }
+
+    widget.querySelectorAll('[data-cal-nav]').forEach(function (navBtn) {
+      navBtn.addEventListener('click', function () {
+        var delta = parseInt(navBtn.getAttribute('data-cal-nav'), 10);
+        viewMonth += delta;
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        renderCalendar();
+      });
+    });
+
+    if (tzSelect) {
+      tzSelect.addEventListener('change', function () {
+        if (selectedDate) loadSlotsFor(selectedDate);
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearError();
+
+        if (!dateInput.value) {
+          showError('Please select a demo date from the calendar.');
+          return;
+        }
+        if (!slotInput.value) {
+          showError('Please select an available time slot.');
+          return;
+        }
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Booking Your Demo...';
+        }
+
+        fetch(submitUrl, {
+          method: 'POST',
+          body: new FormData(form)
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res || !res.success) {
+              showError((res && res.message) || 'Could not schedule demo.');
+              if (selectedDate) loadSlotsFor(selectedDate);
+              return;
+            }
+            var b = res.booking || {};
+            if (confirmPane && formPane) {
+              ['demo_date', 'slot_label', 'booking_code', 'status'].forEach(function (field) {
+                var el = confirmPane.querySelector('[data-confirm-field="' + field + '"]');
+                if (el) el.textContent = b[field] || '';
+              });
+              var manageLink = confirmPane.querySelector('.db-demo-manage-link');
+              if (manageLink && b.manage_url) manageLink.setAttribute('href', b.manage_url);
+              formPane.style.display = 'none';
+              confirmPane.style.display = 'block';
+            }
+          })
+          .catch(function () {
+            showError('Network error while booking demo. Please try again.');
+          })
+          .finally(function () {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = '<i class="fa-regular fa-calendar-check"></i> Confirm Free Demo Booking';
+            }
+          });
+      });
+    }
+
+    var doneBtn = widget.querySelector('.db-demo-book-another');
+    if (doneBtn) {
+      doneBtn.addEventListener('click', function () {
+        if (confirmPane && formPane) {
+          confirmPane.style.display = 'none';
+          formPane.style.display = 'block';
+          form.reset();
+          if (selectedDate) loadSlotsFor(selectedDate);
+        }
+        closeDemoModal();
+      });
+    }
+  });
 });

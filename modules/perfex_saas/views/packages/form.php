@@ -562,6 +562,53 @@ $hidden_quota_widgets_options = [];
                                         </div>
                                     </div>
 
+                                    <!-- DhanBooks Configurable Accountant & Warehouse Limits -->
+                                    <?php
+                                    $accIncluded = (string)($package->metadata->limitations->accountant_included ?? '1');
+                                    $accLimit    = (int)($package->metadata->limitations->accountants ?? 1);
+                                    $whModeVal   = (string)($package->metadata->limitations->warehouse_mode ?? '');
+                                    if ($whModeVal === '') {
+                                        $compWh = strtolower((string)($package->metadata->pricing_ui->comparison->warehouse_management ?? ''));
+                                        $whModeVal = $compWh === 'single' ? 'single' : (strpos($compWh, 'not') !== false ? 'none' : 'multiple');
+                                    }
+                                    $whLimitVal  = isset($package->metadata->limitations->warehouses) && $package->metadata->limitations->warehouses !== ''
+                                        ? (int)$package->metadata->limitations->warehouses
+                                        : ($whModeVal === 'single' ? 1 : ($whModeVal === 'none' ? 0 : -1));
+                                    ?>
+                                    <div class="col-md-6 col-xs-12 tw-mb-4 tw-mt-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Accountant Login Included</label>
+                                            <select name="metadata[limitations][accountant_included]" class="form-control">
+                                                <option value="1" <?= $accIncluded === '1' ? 'selected' : ''; ?>>Included (Separate Login)</option>
+                                                <option value="0" <?= $accIncluded === '0' ? 'selected' : ''; ?>>Not Included</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 col-xs-12 tw-mb-4 tw-mt-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Max Accountant Logins (-1 = Unlimited)</label>
+                                            <input type="number" step="1" min="-1" class="form-control"
+                                                name="metadata[limitations][accountants]" value="<?= $accLimit; ?>">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 col-xs-12 tw-mb-4">
+                                        <div class="form-group">
+                                            <label class="control-label">Warehouse Management Mode</label>
+                                            <select name="metadata[limitations][warehouse_mode]" class="form-control">
+                                                <option value="single" <?= $whModeVal === 'single' ? 'selected' : ''; ?>>Single Warehouse</option>
+                                                <option value="multiple" <?= $whModeVal === 'multiple' ? 'selected' : ''; ?>>Multiple Warehouses</option>
+                                                <option value="none" <?= $whModeVal === 'none' ? 'selected' : ''; ?>>Disabled / None</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 col-xs-12 tw-mb-4">
+                                        <div class="form-group">
+                                            <label class="control-label">Max Warehouses (-1 = Unlimited)</label>
+                                            <input type="number" step="1" min="-1" class="form-control"
+                                                name="metadata[limitations][warehouses]" value="<?= $whLimitVal; ?>">
+                                        </div>
+                                    </div>
+
                                 </div>
 
                                 <div class="tw-mt-4 tw-mb-4">

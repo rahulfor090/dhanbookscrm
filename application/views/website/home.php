@@ -16,6 +16,9 @@
                     <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold db-btn-lg">
                         Get Started <i class="fa-solid fa-arrow-right"></i>
                     </a>
+                    <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-outline-light db-btn-lg" data-open-demo-modal="1">
+                        Book Free Demo
+                    </a>
                     <a href="<?= site_url('solutions'); ?>" class="db-btn db-btn-outline-light db-btn-lg">
                         Explore Solutions <i class="fa-solid fa-compass"></i>
                     </a>
@@ -339,6 +342,9 @@
             <div style="display:flex; gap:12px; flex-wrap:wrap;">
                 <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold db-btn-lg">
                     Get Started Free <i class="fa-solid fa-arrow-right"></i>
+                </a>
+                <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-outline-light db-btn-lg" data-open-demo-modal="1">
+                    Book Free Demo
                 </a>
                 <a href="<?= admin_url('authentication'); ?>" class="db-btn db-btn-outline-light db-btn-lg">
                     Admin Login

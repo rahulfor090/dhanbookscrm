@@ -39,6 +39,7 @@ class Authentication_model extends App_Model
             }
             $this->db->where('email', $email);
             $user = $this->db->get($table)->row();
+            $this->load->model('dhanbooks_security_model');
             if ($user) {
                 // Email is okey lets check the password now
                 if (! $user->password || ! app_hasher()->CheckPassword($password, $user->password)) {
@@ -48,6 +49,7 @@ class Authentication_model extends App_Model
                     ]);
 
                     log_activity('Failed Login Attempt [Email: ' . $email . ', Is Staff Member: ' . ($staff == true ? 'Yes' : 'No') . ', IP: ' . $this->input->ip_address() . ']');
+                    $this->dhanbooks_security_model->record_failed_login($staff ? 'staff' : 'contact', $email, $user->{$_id}, 'Invalid password');
 
                     // Password failed, return
                     return false;
@@ -59,6 +61,7 @@ class Authentication_model extends App_Model
                 ]);
 
                 log_activity('Non Existing User Tried to Login [Email: ' . $email . ', Is Staff Member: ' . ($staff == true ? 'Yes' : 'No') . ', IP: ' . $this->input->ip_address() . ']');
+                $this->dhanbooks_security_model->record_failed_login($staff ? 'staff' : 'contact', $email, null, 'Non-existent user');
 
                 return false;
             }
@@ -69,6 +72,7 @@ class Authentication_model extends App_Model
                     'is_staff_member' => $staff,
                 ]);
                 log_activity('Inactive User Tried to Login [Email: ' . $email . ', Is Staff Member: ' . ($staff == true ? 'Yes' : 'No') . ', IP: ' . $this->input->ip_address() . ']');
+                $this->dhanbooks_security_model->record_failed_login($staff ? 'staff' : 'contact', $email, $user->{$_id}, 'Inactive account');
 
                 return [
                     'memberinactive' => true,
@@ -112,6 +116,14 @@ class Authentication_model extends App_Model
             $this->session->set_userdata($user_data);
 
             if (! $twoFactorAuth) {
+                $this->dhanbooks_security_model->start_single_session(
+                    $staff ? 'staff' : 'contact',
+                    $user->{$_id},
+                    $email,
+                    null,
+                    (bool) $remember
+                );
+
                 if ($remember) {
                     $this->create_autologin($user->{$_id}, $staff);
                 }
@@ -183,6 +195,15 @@ class Authentication_model extends App_Model
         $this->session->set_userdata($user_data);
 
         if (! $twoFactorAuth) {
+            $this->load->model('dhanbooks_security_model');
+            $this->dhanbooks_security_model->start_single_session(
+                'staff',
+                $user->staffid,
+                $user->email,
+                null,
+                (bool) $remember
+            );
+
             if ($remember) {
                 $this->create_autologin($user->staffid, true);
             }
@@ -201,8 +222,16 @@ class Authentication_model extends App_Model
      *
      * @return none
      */
-    public function logout($staff = true)
+    public function logout($staff = true, $record_end = true)
     {
+        if ($record_end) {
+            $this->load->model('dhanbooks_security_model');
+            $this->dhanbooks_security_model->end_current_session('logout');
+        } else {
+            $this->load->model('dhanbooks_security_model');
+            $this->dhanbooks_security_model->clear_session_cookie();
+        }
+
         $this->delete_autologin($staff);
 
         if (is_client_logged_in()) {
@@ -308,17 +337,22 @@ class Authentication_model extends App_Model
                     }
 
                     if (! is_null($user = $this->user_autologin->get($data['user_id'], hash('sha256', $data['key'])))) {
+                        $autologinEmail = '';
                         // Login user
                         if ($user->staff == 1) {
+                            $this->db->select('email')->where('staffid', $user->id);
+                            $stRow = $this->db->get(db_prefix() . 'staff')->row();
+                            $autologinEmail = $stRow ? $stRow->email : '';
                             $user_data = [
                                 'staff_user_id'   => $user->id,
                                 'staff_logged_in' => true,
                             ];
                         } else {
                             // Get the customer id
-                            $this->db->select('userid');
+                            $this->db->select('userid, email');
                             $this->db->where('id', $user->id);
                             $contact = $this->db->get(db_prefix() . 'contacts')->row();
+                            $autologinEmail = $contact ? $contact->email : '';
 
                             $user_data = [
                                 'client_user_id'   => $contact->userid,
@@ -327,6 +361,15 @@ class Authentication_model extends App_Model
                             ];
                         }
                         $this->session->set_userdata($user_data);
+                        $this->load->model('dhanbooks_security_model');
+                        $this->dhanbooks_security_model->start_single_session(
+                            $user->staff == 1 ? 'staff' : 'contact',
+                            $user->id,
+                            $autologinEmail,
+                            null,
+                            true,
+                            true
+                        );
                         // Renew users cookie to prevent it from expiring
                         set_cookie([
                             'name'   => 'autologin',
@@ -690,6 +733,15 @@ class Authentication_model extends App_Model
             $remember = true;
             $this->session->unset_userdata('tfa_remember');
         }
+
+        $this->load->model('dhanbooks_security_model');
+        $this->dhanbooks_security_model->start_single_session(
+            'staff',
+            $user->staffid,
+            $user->email,
+            null,
+            (bool) $remember
+        );
 
         if ($remember) {
             $this->create_autologin($user->staffid, true);

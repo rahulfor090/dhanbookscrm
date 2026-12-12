@@ -15,6 +15,7 @@ class Website extends App_Controller
 
         $this->load->model('website_content_model');
         $this->load->model('knowledge_base_model');
+        $this->load->model('dhanbooks_demo_model');
     }
 
     private function render($view, $data = [])
@@ -26,6 +27,10 @@ class Website extends App_Controller
             $og_image_meta = dhanbooks_image_meta_info('assets/images/dhanbooks-logo.jpg');
         }
 
+        $blockedDates = array_map(function ($b) {
+            return $b->blocked_date;
+        }, $this->dhanbooks_demo_model->get_blocked_dates(true));
+
         $shared = [
             'solutions_by_category' => $this->website_content_model->get_solutions_by_category(),
             'solutions_catalog'     => $this->website_content_model->get_solutions_catalog(),
@@ -36,6 +41,9 @@ class Website extends App_Controller
             'og_image_alt'          => $data['og_image_alt'] ?? $default_title,
             'og_image_meta'         => $og_image_meta,
             'article_meta'          => $data['article_meta'] ?? [],
+            'demo_timezones'        => $this->dhanbooks_demo_model->get_supported_timezones(),
+            'demo_blocked_dates'    => $blockedDates,
+            'demo_allowed_weekdays' => $this->dhanbooks_demo_model->get_allowed_weekdays(),
         ];
         $view_data = array_merge($shared, $data);
 
@@ -247,5 +255,185 @@ class Website extends App_Controller
             'current_nav' => 'home',
         ];
         $this->render('refund_policy', $data);
+    }
+
+    // ==================== BOOK FREE DEMO ====================
+
+    public function book_demo()
+    {
+        $data = [
+            'title'       => 'Book a Free Live CRM Demo — Dhan Books',
+            'description' => 'Schedule a personalized 30-minute walkthrough of Dhan Books accounting, GST billing, inventory, and CRM.',
+            'current_nav' => 'demo',
+        ];
+        $this->render('book_demo', $data);
+    }
+
+    public function demo_slots()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $date      = trim((string) $this->input->get('date', true));
+        $timezone  = trim((string) $this->input->get('timezone', true));
+        $excludeId = $this->input->get('exclude_id') ? (int) $this->input->get('exclude_id') : null;
+
+        if ($date === '') {
+            $date = (new DateTimeImmutable('today', new DateTimeZone(Dhanbooks_demo_model::DEFAULT_TIMEZONE)))->format('Y-m-d');
+        }
+
+        $res = $this->dhanbooks_demo_model->get_available_slots_for_date($date, $timezone, $excludeId);
+        echo json_encode($res);
+    }
+
+    public function submit_demo()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (strtoupper($this->input->method()) !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            return;
+        }
+
+        $this->load->library('form_validation');
+        $this->form_validation->set_rules('full_name', 'Full Name', 'required|trim|min_length[2]|max_length[150]');
+        $this->form_validation->set_rules('mobile_number', 'Mobile Number', 'required|trim|min_length[8]|max_length[20]');
+        $this->form_validation->set_rules('email', 'Email Address', 'required|trim|valid_email|max_length[150]');
+        $this->form_validation->set_rules('company_name', 'Company / Business Name', 'required|trim|min_length[2]|max_length[200]');
+        $this->form_validation->set_rules('business_type', 'Business Type', 'required|trim|max_length[100]');
+        $this->form_validation->set_rules('demo_date', 'Demo Date', 'required|trim');
+        $this->form_validation->set_rules('slot_id', 'Time Slot', 'required|integer|greater_than[0]');
+
+        if ($this->form_validation->run() === false) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'message' => trim(strip_tags(validation_errors(' ', ' '))),
+            ]);
+            return;
+        }
+
+        $payload = [
+            'full_name'       => $this->input->post('full_name', true),
+            'mobile_number'   => $this->input->post('mobile_number', true),
+            'email'           => $this->input->post('email', true),
+            'company_name'    => $this->input->post('company_name', true),
+            'business_type'   => $this->input->post('business_type', true),
+            'employees_count' => $this->input->post('employees_count', true),
+            'requirements'    => $this->input->post('requirements', true),
+            'demo_date'       => $this->input->post('demo_date', true),
+            'slot_id'         => (int) $this->input->post('slot_id'),
+            'timezone'        => $this->input->post('timezone', true),
+        ];
+
+        $res = $this->dhanbooks_demo_model->create_booking($payload);
+        if (!$res['success']) {
+            http_response_code(422);
+            echo json_encode($res);
+            return;
+        }
+
+        $b = $res['booking'];
+        echo json_encode([
+            'success' => true,
+            'message' => $res['message'],
+            'booking' => [
+                'booking_code' => $b->booking_code,
+                'full_name'    => $b->full_name,
+                'email'        => $b->email,
+                'company_name' => $b->company_name,
+                'demo_date'    => $b->demo_date,
+                'slot_label'   => $b->slot_label,
+                'timezone'     => $b->timezone,
+                'status'       => $b->status,
+                'manage_url'   => site_url('book-free-demo/manage?code=' . urlencode($b->booking_code) . '&token=' . urlencode($b->manage_token)),
+            ],
+        ]);
+    }
+
+    public function manage_demo()
+    {
+        $code  = trim((string) $this->input->get_post('code', true));
+        $token = trim((string) $this->input->get_post('token', true));
+        $email = trim((string) $this->input->get_post('email', true));
+
+        $booking = null;
+        $error   = '';
+
+        if ($code !== '') {
+            if ($token !== '') {
+                $booking = $this->dhanbooks_demo_model->get_booking_by_code($code, $token);
+            } elseif ($email !== '') {
+                $candidate = $this->dhanbooks_demo_model->get_booking_by_code($code);
+                if ($candidate && strtolower($candidate->email) === strtolower($email)) {
+                    $booking = $candidate;
+                }
+            }
+            if (!$booking) {
+                $error = 'Booking not found or verification details did not match.';
+            }
+        }
+
+        $data = [
+            'title'       => 'Manage Demo Booking — Dhan Books',
+            'description' => 'Reschedule or cancel your scheduled Dhan Books live CRM demo.',
+            'current_nav' => 'demo',
+            'booking'     => $booking,
+            'lookup_code' => $code,
+            'lookup_email'=> $email,
+            'error_msg'   => $error,
+        ];
+        $this->render('demo_manage', $data);
+    }
+
+    public function reschedule_demo()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (strtoupper($this->input->method()) !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            return;
+        }
+
+        $code    = trim((string) $this->input->post('booking_code', true));
+        $token   = trim((string) $this->input->post('manage_token', true));
+        $newDate = trim((string) $this->input->post('demo_date', true));
+        $newSlot = (int) $this->input->post('slot_id');
+        $tz      = trim((string) $this->input->post('timezone', true));
+
+        $booking = $this->dhanbooks_demo_model->get_booking_by_code($code, $token);
+        if (!$booking) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Invalid booking reference or token.']);
+            return;
+        }
+
+        $res = $this->dhanbooks_demo_model->reschedule_booking($booking->id, $newDate, $newSlot, $tz, 'customer');
+        if (!$res['success']) {
+            http_response_code(422);
+        }
+        echo json_encode($res);
+    }
+
+    public function cancel_demo()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (strtoupper($this->input->method()) !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            return;
+        }
+
+        $code   = trim((string) $this->input->post('booking_code', true));
+        $token  = trim((string) $this->input->post('manage_token', true));
+        $reason = trim((string) $this->input->post('reason', true));
+
+        $booking = $this->dhanbooks_demo_model->get_booking_by_code($code, $token);
+        if (!$booking) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Invalid booking reference or token.']);
+            return;
+        }
+
+        $res = $this->dhanbooks_demo_model->cancel_booking($booking->id, $reason);
+        echo json_encode($res);
     }
 }

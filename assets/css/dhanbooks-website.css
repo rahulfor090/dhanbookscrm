@@ -1315,3 +1315,290 @@ img { max-width: 100%; display: block; }
   .db-cta-band { padding: 34px 24px; }
   .db-search-box { flex-direction: column; }
 }
+
+/* Book Free Demo Modal & Calendar Widget */
+.db-btn-demo-nav {
+  background: #FFFFFF;
+  color: var(--db-navy, #0B3558);
+  border: 1.5px solid #CBD5E1;
+  font-weight: 700;
+  border-radius: 999px;
+}
+.db-btn-demo-nav:hover {
+  border-color: var(--db-navy, #0B3558);
+  background: #F8FAFC;
+}
+.db-demo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+.db-demo-modal-backdrop.is-open { display: flex; }
+.db-demo-modal-dialog {
+  width: 100%;
+  max-width: 980px;
+  background: #FFFFFF;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.3);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.db-demo-modal-header {
+  background: linear-gradient(135deg, #07223B 0%, #0B3558 55%, #1E3A8A 100%);
+  color: #FFFFFF;
+  padding: 20px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.db-demo-modal-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #F5C443;
+  margin-bottom: 4px;
+}
+.db-demo-modal-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+.db-demo-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.db-demo-modal-body {
+  padding: 24px 26px;
+  overflow-y: auto;
+}
+.db-demo-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 24px;
+  align-items: start;
+}
+.db-demo-step-badge {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0B3558;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+}
+.db-demo-cal-card {
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 14px;
+  background: #F8FAFC;
+}
+.db-demo-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.db-cal-month-label { font-size: 0.96rem; color: #0F172A; }
+.db-cal-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  cursor: pointer;
+}
+.db-demo-cal-weekdays, .db-demo-cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.db-demo-cal-weekdays span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748B;
+  padding-bottom: 4px;
+}
+.db-cal-day {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.db-cal-day:hover:not(:disabled) {
+  border-color: #4F46E5;
+  color: #4F46E5;
+}
+.db-cal-day.is-selected {
+  background: #0B3558;
+  color: #FFFFFF;
+  border-color: #0B3558;
+}
+.db-cal-day.is-today:not(.is-selected) {
+  border-color: #F5C443;
+}
+.db-cal-day:disabled {
+  background: transparent;
+  color: #CBD5E1;
+  cursor: not-allowed;
+}
+.db-cal-day.is-blank { background: transparent; cursor: default; }
+.db-demo-tz-row {
+  margin-top: 14px;
+}
+.db-demo-tz-row label, .db-demo-field label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1E293B;
+  margin-bottom: 5px;
+}
+.db-demo-field label .req { color: #DC2626; }
+.db-demo-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: #0F172A;
+  background: #FFFFFF;
+  box-sizing: border-box;
+}
+.db-demo-input:focus {
+  outline: none;
+  border-color: #4F46E5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+.db-demo-slots-wrap { margin-top: 14px; }
+.db-demo-slots-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 8px;
+}
+.db-demo-slots-label small { color: #4F46E5; font-weight: 600; }
+.db-demo-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.db-slot-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  font-size: 0.81rem;
+  font-weight: 700;
+  color: #0F172A;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+.db-slot-btn:hover:not(:disabled) {
+  border-color: #4F46E5;
+  background: #EEF2FF;
+}
+.db-slot-btn.is-selected {
+  background: #4F46E5;
+  color: #FFFFFF;
+  border-color: #4F46E5;
+}
+.db-slot-btn:disabled {
+  background: #F1F5F9;
+  color: #94A3B8;
+  border-color: #E2E8F0;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.db-demo-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.db-demo-submit-bar { margin-top: 16px; }
+.db-demo-footnote {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: #64748B;
+  text-align: center;
+}
+.db-demo-alert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.db-demo-alert.is-error { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+.db-demo-alert.is-success { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.db-demo-confirm-box {
+  text-align: center;
+  padding: 20px 10px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.db-demo-confirm-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: #ECFDF5;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 14px;
+}
+.db-demo-confirm-box h3 { margin: 0 0 6px; color: #0B3558; font-size: 1.4rem; }
+.db-demo-confirm-sub { margin: 0 0 20px; color: #64748B; }
+.db-demo-confirm-details {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  text-align: left;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 16px;
+}
+.db-demo-confirm-details span { display: block; font-size: 0.78rem; color: #64748B; }
+.db-demo-confirm-details strong { font-size: 0.95rem; color: #0F172A; }
+.db-demo-confirm-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 820px) {
+  .db-demo-layout, .db-demo-fields-grid, .db-demo-slots-grid, .db-demo-confirm-details {
+    grid-template-columns: 1fr;
+  }
+}

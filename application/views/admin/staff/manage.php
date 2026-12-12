@@ -4,12 +4,31 @@
     <div class="content">
         <div class="row">
             <div class="col-md-12">
-                <?php if (staff_can('create',  'staff')) { ?>
-                <div class="tw-mb-2">
-                    <a href="<?php echo admin_url('staff/member'); ?>" class="btn btn-primary">
+                <?php if (staff_can('create',  'staff')) {
+                    $CI_staff = &get_instance();
+                    $CI_staff->load->model('dhanbooks_subscription_model');
+                    $bizLimit = $CI_staff->dhanbooks_subscription_model->check_resource_limit('business_users');
+                    $accLimit = $CI_staff->dhanbooks_subscription_model->check_resource_limit('accountants');
+                    $staffBlocked = !$bizLimit['allowed'] && !$accLimit['allowed'];
+                ?>
+                <div class="tw-mb-2 tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-2">
+                    <a href="<?php echo admin_url('staff/member'); ?>"
+                       class="btn btn-primary <?= $staffBlocked ? 'db-trigger-limit-popup' : ''; ?>"
+                       <?php if ($staffBlocked) { ?>
+                       data-limit-payload="<?= e(json_encode(dhanbooks_format_limit_popup_payload($bizLimit))); ?>"
+                       <?php } ?>>
                         <i class="fa-regular fa-plus tw-mr-1"></i>
                         <?php echo _l('new_staff'); ?>
                     </a>
+                    <?php if (!empty($bizLimit['enforced'])) { ?>
+                    <span class="label label-info" style="font-size:12px; padding:6px 10px;">
+                        <?= e($bizLimit['package']->name ?? ''); ?> Plan &bull;
+                        Business Users: <?= (int)$bizLimit['usage']; ?>/<?= $bizLimit['limit'] === -1 ? '∞' : (int)$bizLimit['limit']; ?>
+                        <?php if ($accLimit['limit'] !== 0) { ?>
+                            &bull; Accountant: <?= (int)$accLimit['usage']; ?>/<?= $accLimit['limit'] === -1 ? '∞' : (int)$accLimit['limit']; ?>
+                        <?php } ?>
+                    </span>
+                    <?php } ?>
                 </div>
                 <?php } ?>
                 <div class="panel_s">

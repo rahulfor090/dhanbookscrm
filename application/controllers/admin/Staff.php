@@ -31,6 +31,19 @@ class Staff extends AdminController
         hooks()->do_action('staff_member_edit_view_profile', $id);
 
         $this->load->model('departments_model');
+        $this->load->model('dhanbooks_subscription_model');
+        $this->dhanbooks_subscription_model->ensure_standard_roles();
+
+        if ($id == '' && !$this->input->post()) {
+            $bizCheck = $this->dhanbooks_subscription_model->check_resource_limit('business_users');
+            $accCheck = $this->dhanbooks_subscription_model->check_resource_limit('accountants');
+            if (!$bizCheck['allowed'] && !$accCheck['allowed']) {
+                dhanbooks_trigger_limit_exceeded_response($bizCheck, admin_url('staff'));
+            }
+            if (!$bizCheck['allowed'] && $accCheck['allowed']) {
+                set_alert('warning', $bizCheck['message'] . ' You can still add an Accountant login under your current plan.');
+            }
+        }
         if ($this->input->post()) {
             $data = $this->input->post();
             // Don't do XSS clean here.

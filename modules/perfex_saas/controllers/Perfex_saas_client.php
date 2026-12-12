@@ -55,6 +55,13 @@ class Perfex_saas_client extends ClientsController
             return show_404();
         }
 
+        $CI = &get_instance();
+        $CI->load->model('dhanbooks_subscription_model');
+        $limitCheck = $CI->dhanbooks_subscription_model->check_resource_limit('company_profiles', (int) get_client_user_id(), true);
+        if (!$limitCheck['allowed'] && function_exists('dhanbooks_trigger_limit_exceeded_response')) {
+            dhanbooks_trigger_limit_exceeded_response($limitCheck, $this->redirect_url);
+        }
+
         return $this->create_or_edit_company();
     }
 

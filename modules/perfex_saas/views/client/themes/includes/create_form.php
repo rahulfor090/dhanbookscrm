@@ -1,4 +1,10 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
+<?php
+$CI_cf = &get_instance();
+$CI_cf->load->model('dhanbooks_subscription_model');
+$companyLimitCheck = $CI_cf->dhanbooks_subscription_model->check_resource_limit('company_profiles', (int) get_client_user_id());
+$companyLimitReached = !$companyLimitCheck['allowed'];
+?>
 
 <!-- create company form -->
 <div class="panel_s tw-p-4 tw-py-2 tw-bg-neutral-100 tw-w-full tw-flex tw-flex-col tw-justify-center">
@@ -8,13 +14,20 @@
         <div class="tw-flex tw-flex-col tw-items-center tw-justify-center text-center" id="add-company-trigger">
             <div class="tw-mt-8 tw-flex">
                 <button type="button"
-                    class="tw-bg-white tw-py-4 tw-px-4 tw-rounded-full tw-border-primary-600 add-company-btn"><i
+                    class="tw-bg-white tw-py-4 tw-px-4 tw-rounded-full tw-border-primary-600 <?= $companyLimitReached ? 'db-trigger-limit-popup' : 'add-company-btn'; ?>"
+                    <?php if ($companyLimitReached) { ?>
+                    data-limit-payload="<?= e(json_encode(dhanbooks_format_limit_popup_payload($companyLimitCheck))); ?>"
+                    <?php } ?>><i
                         class="fas fa-plus fa-2x tw-px-4 tw-py-4"></i></button>
             </div>
             <h3 class="tw-mt-8">
                 <?= empty($companies) ?  _l('perfex_saas_let_us_create_your_first_company') : _l('perfex_saas_spin_up_another_awesome_crm'); ?>
             </h3>
-            <button type="button" class="btn btn-primary tw-mb-8 add-company-btn">
+            <button type="button"
+                class="btn btn-primary tw-mb-8 <?= $companyLimitReached ? 'db-trigger-limit-popup' : 'add-company-btn'; ?>"
+                <?php if ($companyLimitReached) { ?>
+                data-limit-payload="<?= e(json_encode(dhanbooks_format_limit_popup_payload($companyLimitCheck))); ?>"
+                <?php } ?>>
                 <?= _l('perfex_saas_new_company'); ?>
             </button>
         </div>

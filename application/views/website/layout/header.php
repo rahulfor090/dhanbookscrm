@@ -134,6 +134,9 @@
             </ul>
 
             <div class="db-nav-actions">
+                <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-demo-nav db-btn-sm" data-open-demo-modal="1">
+                    Book Free Demo
+                </a>
                 <?php if (is_staff_logged_in()) { ?>
                     <a href="<?= admin_url(); ?>" class="db-btn db-btn-ghost db-btn-sm">
                         <i class="fa-solid fa-gauge-high"></i> Admin Panel
@@ -187,6 +190,9 @@
             <a href="<?= site_url('pricing'); ?>" class="db-mobile-trigger">Pricing</a>
         </div>
         <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-outline" style="flex:1 1 100%;" data-open-demo-modal="1">
+                Book Free Demo
+            </a>
             <a href="<?= is_staff_logged_in() ? admin_url() : admin_url('authentication'); ?>" class="db-btn db-btn-outline" style="flex:1;">
                 <?= is_staff_logged_in() ? 'Admin Panel' : 'Login'; ?>
             </a>

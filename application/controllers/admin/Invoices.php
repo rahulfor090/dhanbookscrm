@@ -299,6 +299,13 @@ class Invoices extends AdminController
     /* Add new invoice or update existing */
     public function invoice($id = '')
     {
+        if ($id == '' && !$this->input->post()) {
+            $this->load->model('dhanbooks_subscription_model');
+            $invLimit = $this->dhanbooks_subscription_model->check_resource_limit('annual_invoices');
+            if (!$invLimit['allowed']) {
+                dhanbooks_trigger_limit_exceeded_response($invLimit, admin_url('invoices'));
+            }
+        }
         if ($this->input->post()) {
             $invoice_data = $this->input->post();
             if ($id == '') {
