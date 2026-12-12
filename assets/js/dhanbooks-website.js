@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Desktop click toggle for dropdowns (accessibility)
   document.querySelectorAll('.db-nav-item.has-dropdown > .db-nav-link').forEach(function (trigger) {
     trigger.addEventListener('click', function (e) {
-      if (window.innerWidth > 1024) {
+      if (window.innerWidth > 1140) {
         e.preventDefault();
         var item = trigger.closest('.db-nav-item');
         var wasOpen = item.classList.contains('is-open');
@@ -422,4 +422,52 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
   });
+
+  // Newsletter Subscription Form (AJAX with graceful fallback)
+  var nlForm = document.getElementById('db-newsletter-form');
+  if (nlForm) {
+    nlForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = nlForm.querySelector('button[type="submit"]');
+      var feedback = document.getElementById('db-newsletter-feedback');
+      var origLabel = btn ? btn.textContent : 'Subscribe';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Subscribing...';
+      }
+      if (feedback) {
+        feedback.style.display = 'none';
+        feedback.className = 'db-newsletter-feedback';
+      }
+      fetch(nlForm.getAttribute('action'), {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        body: new FormData(nlForm)
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (feedback) {
+            feedback.textContent = (res && res.message) || 'Subscription updated.';
+            feedback.className = 'db-newsletter-feedback ' + (res && res.success ? 'is-success' : 'is-error');
+            feedback.style.display = 'block';
+          }
+          if (res && res.success && !res.already) {
+            nlForm.reset();
+          }
+        })
+        .catch(function () {
+          if (feedback) {
+            feedback.textContent = 'Could not connect right now. Please try again.';
+            feedback.className = 'db-newsletter-feedback is-error';
+            feedback.style.display = 'block';
+          }
+        })
+        .finally(function () {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origLabel;
+          }
+        });
+    });
+  }
 });

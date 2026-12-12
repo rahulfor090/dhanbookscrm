@@ -436,4 +436,47 @@ class Website extends App_Controller
         $res = $this->dhanbooks_demo_model->cancel_booking($booking->id, $reason);
         echo json_encode($res);
     }
+
+    // ==================== NEWSLETTER ====================
+
+    public function subscribe_newsletter()
+    {
+        $isAjax = $this->input->is_ajax_request() || stripos((string) $this->input->get_request_header('Accept'), 'application/json') !== false;
+        if (strtoupper($this->input->method()) !== 'POST') {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(405);
+                echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+                return;
+            }
+            redirect(site_url('#newsletter'));
+        }
+
+        $this->load->library('form_validation');
+        $this->form_validation->set_rules('email', 'Email Address', 'required|trim|valid_email|max_length[180]');
+
+        if ($this->form_validation->run() === false) {
+            $msg = trim(strip_tags(validation_errors(' ', ' '))) ?: 'Please enter a valid email address.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(422);
+                echo json_encode(['success' => false, 'message' => $msg]);
+                return;
+            }
+            $this->session->set_flashdata('newsletter_error', $msg);
+            redirect(site_url('#newsletter'));
+        }
+
+        $email = trim((string) $this->input->post('email', true));
+        $res   = $this->website_content_model->subscribe_newsletter($email, $this->input->ip_address());
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($res);
+            return;
+        }
+
+        $this->session->set_flashdata(!empty($res['success']) ? 'newsletter_success' : 'newsletter_error', $res['message']);
+        redirect(site_url('#newsletter'));
+    }
 }

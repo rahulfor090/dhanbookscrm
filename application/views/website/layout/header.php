@@ -107,15 +107,15 @@
                         <a href="<?= site_url('resources/blog'); ?>" class="db-dd-link">
                             <span class="db-dd-icon"><i class="fa-regular fa-newspaper"></i></span>
                             <span>
-                                <span class="db-dd-title" style="display:block;">Blog</span>
+                                <span class="db-dd-title" style="display:block;">Blogs</span>
                                 <span class="db-dd-sub" style="display:block;">Accounting, GST &amp; growth articles</span>
                             </span>
                         </a>
                         <a href="<?= site_url('resources/help-center'); ?>" class="db-dd-link">
                             <span class="db-dd-icon"><i class="fa-solid fa-book-open"></i></span>
                             <span>
-                                <span class="db-dd-title" style="display:block;">Help Center</span>
-                                <span class="db-dd-sub" style="display:block;">Documentation &amp; Knowledge Base</span>
+                                <span class="db-dd-title" style="display:block;">Help Centre</span>
+                                <span class="db-dd-sub" style="display:block;">Documentation &amp; Knowledge Centre</span>
                             </span>
                         </a>
                         <a href="<?= site_url('resources/faqs'); ?>" class="db-dd-link">
@@ -128,8 +128,66 @@
                     </div>
                 </li>
 
+                <li class="db-nav-item has-dropdown">
+                    <button type="button" class="db-nav-link">
+                        Partner With Us <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="db-dropdown db-simple-dropdown">
+                        <a href="<?= site_url('#partner-program'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-solid fa-handshake"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Channel Partner Program</span>
+                                <span class="db-dd-sub" style="display:block;">CA, Referral &amp; Technology Partners</span>
+                            </span>
+                        </a>
+                        <a href="https://wa.me/919076690716?text=Hello%20DhanBooks%2C%20I%20would%20like%20to%20join%20the%20Channel%20Partner%20Program." target="_blank" rel="noopener" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-brands fa-whatsapp"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Become a Partner</span>
+                                <span class="db-dd-sub" style="display:block;">Apply or request a founder call</span>
+                            </span>
+                        </a>
+                        <a href="<?= site_url('authentication/login'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Partner Login</span>
+                                <span class="db-dd-sub" style="display:block;">Access partner portal account</span>
+                            </span>
+                        </a>
+                    </div>
+                </li>
+
                 <li class="db-nav-item">
                     <a href="<?= site_url('pricing'); ?>" class="db-nav-link <?= ($current_nav ?? '') === 'pricing' ? 'is-active' : ''; ?>">Pricing</a>
+                </li>
+
+                <li class="db-nav-item has-dropdown">
+                    <button type="button" class="db-nav-link">
+                        About <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="db-dropdown db-simple-dropdown">
+                        <a href="<?= site_url('#why-dhanbooks'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-solid fa-building"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">About DhanBooks</span>
+                                <span class="db-dd-sub" style="display:block;">Why choose our AI workspace</span>
+                            </span>
+                        </a>
+                        <a href="<?= site_url('#testimonials'); ?>" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-solid fa-star"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Customer Stories</span>
+                                <span class="db-dd-sub" style="display:block;">What business leaders say</span>
+                            </span>
+                        </a>
+                        <a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1" class="db-dd-link">
+                            <span class="db-dd-icon"><i class="fa-regular fa-envelope"></i></span>
+                            <span>
+                                <span class="db-dd-title" style="display:block;">Contact &amp; Book Demo</span>
+                                <span class="db-dd-sub" style="display:block;">Schedule a 1-on-1 walkthrough</span>
+                            </span>
+                        </a>
+                    </div>
                 </li>
             </ul>
 
@@ -187,7 +245,27 @@
             </div>
         </div>
         <div class="db-mobile-group">
+            <button type="button" class="db-mobile-trigger">
+                Partner With Us <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="db-mobile-sub">
+                <a href="<?= site_url('#partner-program'); ?>">Channel Partner Program</a>
+                <a href="https://wa.me/919076690716?text=Hello%20DhanBooks%2C%20I%20would%20like%20to%20join%20the%20Channel%20Partner%20Program." target="_blank" rel="noopener">Become a Partner</a>
+                <a href="<?= site_url('authentication/login'); ?>">Partner Login</a>
+            </div>
+        </div>
+        <div class="db-mobile-group">
             <a href="<?= site_url('pricing'); ?>" class="db-mobile-trigger">Pricing</a>
+        </div>
+        <div class="db-mobile-group">
+            <button type="button" class="db-mobile-trigger">
+                About <i class="fa-solid fa-chevron-down"></i>
+            </button>
+            <div class="db-mobile-sub">
+                <a href="<?= site_url('#why-dhanbooks'); ?>">About DhanBooks</a>
+                <a href="<?= site_url('#testimonials'); ?>">Testimonials</a>
+                <a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1">Contact &amp; Book Demo</a>
+            </div>
         </div>
         <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
             <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-outline" style="flex:1 1 100%;" data-open-demo-modal="1">

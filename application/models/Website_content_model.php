@@ -53,6 +53,19 @@ class Website_content_model extends App_Model
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset};");
         }
 
+        $nl_table = db_prefix() . 'dhanbooks_newsletter_subscribers';
+        if (!$this->db->table_exists($nl_table)) {
+            $this->db->query("CREATE TABLE `{$nl_table}` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `email` varchar(180) NOT NULL,
+                `status` varchar(32) NOT NULL DEFAULT 'subscribed',
+                `ip_address` varchar(45) NULL,
+                `created_at` datetime NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_email` (`email`)
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset};");
+        }
+
         if (get_option('dhanbooks_website_content_seeded') != '1') {
             $this->seed_initial_content();
             if (get_option('dhanbooks_website_content_seeded') === '') {
@@ -952,5 +965,31 @@ class Website_content_model extends App_Model
             return null;
         }
         return $article;
+    }
+
+    // ==================== NEWSLETTER SUBSCRIPTIONS ====================
+
+    public function subscribe_newsletter($email, $ipAddress = '')
+    {
+        $this->ensure_tables();
+        $email = strtolower(trim((string) $email));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'already' => false, 'message' => 'Please enter a valid email address.'];
+        }
+
+        $table = db_prefix() . 'dhanbooks_newsletter_subscribers';
+        $exists = $this->db->where('email', $email)->get($table)->row();
+        if ($exists) {
+            return ['success' => true, 'already' => true, 'message' => 'You are already subscribed to DhanBooks updates!'];
+        }
+
+        $this->db->insert($table, [
+            'email'      => $email,
+            'status'     => 'subscribed',
+            'ip_address' => substr(trim((string) $ipAddress), 0, 45),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return ['success' => true, 'already' => false, 'message' => 'Thank you for subscribing! You will receive DhanBooks product updates in your inbox.'];
     }
 }
