@@ -51,10 +51,11 @@ class Cashfree extends App_Controller
         <script>
             (function () {
                 var cashfree = Cashfree({ mode: "<?= $mode; ?>" });
+                var targetMode = (window.self !== window.top) ? "_top" : "_self";
                 var triggerCheckout = function () {
                     cashfree.checkout({
                         paymentSessionId: <?= json_encode($checkout['payment_session_id']); ?>,
-                        redirectTarget: "_self"
+                        redirectTarget: targetMode
                     });
                 };
                 document.getElementById('cashfree-pay-btn').addEventListener('click', triggerCheckout);
@@ -63,6 +64,27 @@ class Cashfree extends App_Controller
         </script>
         <?php
         echo payment_gateway_footer();
+    }
+
+    /**
+     * Re-verify a pending Cashfree transaction on customer request.
+     *
+     * @param int    $invoice_id
+     * @param string $invoice_hash
+     * @return void
+     */
+    public function status($invoice_id, $invoice_hash)
+    {
+        check_invoice_restrictions($invoice_id, $invoice_hash);
+        $this->load->model('dhanbooks_payment_model');
+        $tx = $this->dhanbooks_payment_model->get_latest_transaction_for_invoice((int)$invoice_id);
+        if ($tx && !empty($tx->order_id)) {
+            $result = $this->cashfree_gateway->verifyAndRecordOrderPayment((string)$tx->order_id, (int)$invoice_id, $tx->attempt_reference ?: null);
+            set_alert($result['ok'] ? 'success' : ($result['status'] === 'pending' ? 'info' : 'warning'), $result['message']);
+        } else {
+            set_alert('info', 'No pending online payment attempt found for this invoice.');
+        }
+        redirect(site_url('invoice/' . (int)$invoice_id . '/' . $invoice_hash));
     }
 
     /**
@@ -90,7 +112,7 @@ class Cashfree extends App_Controller
         }
 
         $result = $this->cashfree_gateway->verifyAndRecordOrderPayment($orderId, (int)$invoice_id, $attemptReference);
-        set_alert($result['ok'] ? 'success' : ($result['status'] === 'active' ? 'info' : 'warning'), $result['message']);
+        set_alert($result['ok'] ? 'success' : ($result['status'] === 'pending' ? 'info' : 'warning'), $result['message']);
 
         redirect(site_url('invoice/' . $invoice_id . '/' . $invoice_hash));
     }
@@ -113,7 +135,7 @@ class Cashfree extends App_Controller
             show_error('Empty webhook payload', 400);
         }
 
-        if ($signature !== '' && !$this->cashfree_gateway->verifyWebhookSignature($rawBody, $timestamp, $signature)) {
+        if (!$this->cashfree_gateway->verifyWebhookSignature($rawBody, $timestamp, $signature)) {
             show_error('Invalid Cashfree webhook signature', 401);
         }
 

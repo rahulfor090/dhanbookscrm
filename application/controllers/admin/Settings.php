@@ -57,6 +57,11 @@ class Settings extends AdminController
 
             $success = $this->settings_model->update($post_data);
 
+            if ($group === 'payment_gateways') {
+                $this->load->model('dhanbooks_payment_model');
+                $this->dhanbooks_payment_model->sync_packages_allowed_payment_modes();
+            }
+
             if ($success > 0) {
                 set_alert('success', _l('settings_updated'));
             }

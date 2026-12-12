@@ -127,8 +127,22 @@ class Cashfree_gateway extends App_gateway
             redirect($invoiceUrl);
         }
 
+        $confirmedOrderId = $response['body']['order_id'] ?? $orderId;
+        $this->ci->load->model('dhanbooks_payment_model');
+        $invPkg = $this->ci->dhanbooks_payment_model->resolve_invoice_package($invoice);
+        $this->ci->dhanbooks_payment_model->create_payment_transaction([
+            'invoice_id'        => (int)$invoice->id,
+            'client_id'         => (int)$invoice->clientid,
+            'package_id'        => $invPkg ? (int)$invPkg->id : null,
+            'gateway'           => $this->getId(),
+            'order_id'          => $confirmedOrderId,
+            'attempt_reference' => (string)$attemptRef,
+            'amount'            => $amount,
+            'currency'          => $currency,
+        ]);
+
         $this->ci->session->set_userdata('cashfree_checkout', [
-            'order_id'           => $response['body']['order_id'] ?? $orderId,
+            'order_id'           => $confirmedOrderId,
             'payment_session_id' => $response['body']['payment_session_id'],
             'invoice_id'         => (int)$invoice->id,
             'invoice_hash'       => (string)$invoice->hash,
@@ -173,66 +187,209 @@ class Cashfree_gateway extends App_gateway
      */
     public function verifyAndRecordOrderPayment(string $orderId, int $invoiceId, ?string $attemptReference = null): array
     {
-        $orderRes = $this->fetch_order($orderId);
-        if (!$orderRes['ok'] || empty($orderRes['body'])) {
-            return [
-                'ok'      => false,
-                'status'  => 'error',
-                'message' => $orderRes['body']['message'] ?? $orderRes['error'] ?? 'Unable to verify Cashfree order.',
-            ];
-        }
+        $this->ci->load->model('invoices_model');
+        $this->ci->load->model('dhanbooks_payment_model');
+        $this->ci->load->model('dhanbooks_security_model');
 
-        $order       = $orderRes['body'];
-        $orderStatus = strtoupper((string)($order['order_status'] ?? ''));
+        $lockName = 'db_cf_verify_' . md5($orderId . '_' . $invoiceId);
+        $this->ci->db->query('SELECT GET_LOCK(?, 5)', [$lockName]);
 
-        if ($orderStatus !== 'PAID') {
-            return [
-                'ok'      => false,
-                'status'  => strtolower($orderStatus),
-                'message' => $orderStatus === 'ACTIVE'
-                    ? _l('payment_received_awaiting_confirmation')
-                    : _l('invoice_payment_record_failed'),
-            ];
-        }
-
-        $paymentsRes   = $this->fetch_order_payments($orderId);
-        $paymentRows   = is_array($paymentsRes['body'] ?? null) ? $paymentsRes['body'] : [];
-        $txId          = $orderId;
-        $paymentMethod = 'Cashfree';
-        $paidAmount    = (float)($order['order_amount'] ?? 0);
-
-        foreach ($paymentRows as $pRow) {
-            if (strtoupper((string)($pRow['payment_status'] ?? '')) === 'SUCCESS') {
-                $txId       = (string)($pRow['cf_payment_id'] ?? $txId);
-                $paidAmount = isset($pRow['payment_amount']) ? (float)$pRow['payment_amount'] : $paidAmount;
-                if (!empty($pRow['payment_group'])) {
-                    $paymentMethod = 'Cashfree (' . strtoupper(str_replace('_', ' ', (string)$pRow['payment_group'])) . ')';
-                }
-                break;
+        try {
+            $invoice = $this->ci->invoices_model->get($invoiceId);
+            if (!$invoice) {
+                return ['ok' => false, 'status' => 'error', 'message' => 'Invoice not found.'];
             }
-        }
 
-        if (total_rows(db_prefix() . 'invoicepaymentrecords', ['transactionid' => $txId, 'invoiceid' => $invoiceId]) > 0) {
+            $orderRes = $this->fetch_order($orderId);
+            if (!$orderRes['ok'] || empty($orderRes['body'])) {
+                return [
+                    'ok'      => false,
+                    'status'  => 'error',
+                    'message' => $orderRes['body']['message'] ?? $orderRes['error'] ?? 'Unable to verify Cashfree order.',
+                ];
+            }
+
+            $order         = $orderRes['body'];
+            $orderStatus   = strtoupper((string)($order['order_status'] ?? ''));
+            $orderCurrency = strtoupper(trim((string)($order['order_currency'] ?? '')));
+            $orderAmount   = (float)($order['order_amount'] ?? 0);
+
+            // Inspect individual payment attempts on this Cashfree order
+            $paymentsRes   = $this->fetch_order_payments($orderId);
+            $paymentRows   = is_array($paymentsRes['body'] ?? null) ? $paymentsRes['body'] : [];
+            $txId          = $orderId;
+            $paymentMethod = 'Cashfree';
+            $methodLabel   = 'Online';
+            $paidAmount    = $orderAmount;
+            $lastPayStatus = '';
+            $failureReason = '';
+
+            foreach ($paymentRows as $pRow) {
+                $pStatus = strtoupper((string)($pRow['payment_status'] ?? ''));
+                if ($pStatus === 'SUCCESS') {
+                    $txId       = (string)($pRow['cf_payment_id'] ?? $txId);
+                    $paidAmount = isset($pRow['payment_amount']) ? (float)$pRow['payment_amount'] : $paidAmount;
+                    if (!empty($pRow['payment_group'])) {
+                        $methodLabel   = strtoupper(str_replace('_', ' ', (string)$pRow['payment_group']));
+                        $paymentMethod = 'Cashfree (' . $methodLabel . ')';
+                    }
+                    break;
+                } elseif ($pStatus !== '') {
+                    $lastPayStatus = $pStatus;
+                    $failureReason = (string)($pRow['payment_message'] ?? $pRow['error_details']['error_description'] ?? '');
+                }
+            }
+
+            if ($orderStatus !== 'PAID') {
+                $mappedStatus = 'Pending';
+                if (in_array($orderStatus, ['EXPIRED', 'TERMINATED', 'CANCELLED'], true) || in_array($lastPayStatus, ['USER_DROPPED', 'CANCELLED'], true)) {
+                    $mappedStatus = 'Cancelled';
+                } elseif ($orderStatus === 'FAILED' || $lastPayStatus === 'FAILED') {
+                    $mappedStatus = 'Failed';
+                } elseif ($orderStatus === 'ACTIVE' && $lastPayStatus === 'PENDING') {
+                    $mappedStatus = 'Pending';
+                }
+
+                $this->ci->dhanbooks_payment_model->update_transaction_by_order_id($orderId, [
+                    'status'             => $mappedStatus,
+                    'raw_gateway_status' => $orderStatus . ($lastPayStatus ? '/' . $lastPayStatus : ''),
+                    'failure_reason'     => $failureReason !== '' ? $failureReason : null,
+                    'raw_response'       => json_encode($order),
+                ]);
+
+                $msg = $mappedStatus === 'Pending'
+                    ? _l('payment_received_awaiting_confirmation')
+                    : ($mappedStatus === 'Cancelled'
+                        ? 'Payment was cancelled. You can retry payment anytime.'
+                        : ('Payment failed' . ($failureReason ? ': ' . $failureReason : '. Please retry.')));
+
+                return [
+                    'ok'      => false,
+                    'status'  => strtolower($mappedStatus),
+                    'message' => $msg,
+                ];
+            }
+
+            // Validate currency and amount against the invoice before marking Paid
+            $invCurrency = !empty($invoice->currency_name) ? strtoupper(trim($invoice->currency_name)) : 'INR';
+            if ($orderCurrency !== '' && $orderCurrency !== $invCurrency) {
+                $this->ci->dhanbooks_payment_model->update_transaction_by_order_id($orderId, [
+                    'status'             => 'Failed',
+                    'raw_gateway_status' => 'CURRENCY_MISMATCH',
+                    'failure_reason'     => "Expected {$invCurrency}, got {$orderCurrency}",
+                ]);
+                return ['ok' => false, 'status' => 'failed', 'message' => 'Payment currency mismatch detected.'];
+            }
+
+            $expectedBase = (float) get_invoice_total_left_to_pay($invoiceId, $invoice->total);
+            if ($expectedBase > 0 && ($paidAmount + 0.01) < $expectedBase) {
+                $this->ci->dhanbooks_payment_model->update_transaction_by_order_id($orderId, [
+                    'status'             => 'Failed',
+                    'raw_gateway_status' => 'AMOUNT_MISMATCH',
+                    'failure_reason'     => "Paid {$paidAmount} < Invoice Due {$expectedBase}",
+                ]);
+                return ['ok' => false, 'status' => 'failed', 'message' => 'Verified payment amount is less than the invoice due amount.'];
+            }
+
+            // Idempotency guard: prevent duplicate payment processing
+            if (total_rows(db_prefix() . 'invoicepaymentrecords', ['transactionid' => $txId, 'invoiceid' => $invoiceId]) > 0) {
+                $this->ci->dhanbooks_payment_model->update_transaction_by_order_id($orderId, [
+                    'gateway_transaction_id' => $txId,
+                    'payment_method_type'    => $methodLabel,
+                    'status'                 => 'Paid',
+                    'raw_gateway_status'     => 'PAID',
+                    'verified_at'            => gmdate('Y-m-d H:i:s'),
+                ]);
+                $this->ci->dhanbooks_payment_model->activate_subscription_for_paid_invoice($invoiceId, [
+                    'transaction_id' => $txId,
+                    'payment_method' => $paymentMethod,
+                ]);
+                return [
+                    'ok'        => true,
+                    'status'    => 'paid',
+                    'duplicate' => true,
+                    'message'   => _l('online_payment_recorded_success'),
+                ];
+            }
+
+            $added = $this->addPayment([
+                'amount'                    => $paidAmount,
+                'invoiceid'                 => $invoiceId,
+                'paymentmethod'             => $paymentMethod,
+                'transactionid'             => $txId,
+                'payment_attempt_reference' => $attemptReference,
+            ]);
+
+            if ($added) {
+                $this->ci->dhanbooks_payment_model->update_transaction_by_order_id($orderId, [
+                    'gateway_transaction_id' => $txId,
+                    'payment_method_type'    => $methodLabel,
+                    'status'                 => 'Paid',
+                    'raw_gateway_status'     => 'PAID',
+                    'raw_response'           => json_encode($order),
+                    'verified_at'            => gmdate('Y-m-d H:i:s'),
+                ]);
+                $this->ci->dhanbooks_payment_model->activate_subscription_for_paid_invoice($invoiceId, [
+                    'transaction_id' => $txId,
+                    'payment_method' => $paymentMethod,
+                ]);
+                $this->ci->dhanbooks_security_model->log_audit(
+                    'gateway',
+                    (int)$invoice->clientid,
+                    'payment_verified_cashfree',
+                    'invoice',
+                    (string)$invoiceId,
+                    ['order_id' => $orderId, 'transaction_id' => $txId, 'amount' => $paidAmount, 'method' => $paymentMethod]
+                );
+            }
+
             return [
-                'ok'        => true,
-                'status'    => 'paid',
-                'duplicate' => true,
-                'message'   => _l('online_payment_recorded_success'),
+                'ok'      => (bool)$added,
+                'status'  => $added ? 'paid' : 'error',
+                'message' => _l($added ? 'online_payment_recorded_success' : 'online_payment_recorded_success_fail_database'),
+            ];
+        } finally {
+            $this->ci->db->query('SELECT RELEASE_LOCK(?)', [$lockName]);
+        }
+    }
+
+    /**
+     * Initiate a Cashfree PG refund for a paid order.
+     *
+     * @param string $orderId
+     * @param float  $refundAmount
+     * @param string $refundNote
+     * @return array{ok:bool, refund_id?:string, message:string}
+     */
+    public function refundOrder(string $orderId, float $refundAmount, string $refundNote = 'Admin initiated refund'): array
+    {
+        $refundId = 'REF_' . substr(md5($orderId . '_' . time()), 0, 12);
+        $res      = $this->apiRequest('POST', '/orders/' . rawurlencode($orderId) . '/refunds', [
+            'refund_amount' => round($refundAmount, 2),
+            'refund_id'     => $refundId,
+            'refund_note'   => substr($refundNote, 0, 200),
+        ]);
+
+        if (!$res['ok']) {
+            return [
+                'ok'      => false,
+                'message' => $res['body']['message'] ?? $res['error'] ?? 'Cashfree refund request failed.',
             ];
         }
 
-        $added = $this->addPayment([
-            'amount'                    => $paidAmount,
-            'invoiceid'                 => $invoiceId,
-            'paymentmethod'             => $paymentMethod,
-            'transactionid'             => $txId,
-            'payment_attempt_reference' => $attemptReference,
+        $this->ci->load->model('dhanbooks_payment_model');
+        $this->ci->dhanbooks_payment_model->update_transaction_by_order_id($orderId, [
+            'status'        => 'Refunded',
+            'refund_id'     => $res['body']['cf_refund_id'] ?? $refundId,
+            'refund_amount' => $refundAmount,
+            'refunded_at'   => gmdate('Y-m-d H:i:s'),
+            'raw_response'  => json_encode($res['body']),
         ]);
 
         return [
-            'ok'      => (bool)$added,
-            'status'  => $added ? 'paid' : 'error',
-            'message' => _l($added ? 'online_payment_recorded_success' : 'online_payment_recorded_success_fail_database'),
+            'ok'        => true,
+            'refund_id' => (string)($res['body']['cf_refund_id'] ?? $refundId),
+            'message'   => 'Refund processed successfully via Cashfree.',
         ];
     }
 
@@ -340,7 +497,7 @@ class Cashfree_gateway extends App_gateway
      * @param array|null $payload
      * @return array{ok:bool, code:int, body:array, error:string}
      */
-    private function apiRequest(string $method, string $path, ?array $payload = null): array
+    protected function apiRequest(string $method, string $path, ?array $payload = null): array
     {
         $url = rtrim($this->getEndpoint(), '/') . $path;
         $ch  = curl_init($url);

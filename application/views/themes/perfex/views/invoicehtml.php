@@ -54,6 +54,134 @@
 
 <div class="panel_s tw-mt-6">
     <div class="panel-body">
+        <?php if (!empty($is_subscription_invoice) && !empty($subscription_summary)) {
+            $subStatus = $subscription_summary->payment_status ?? 'Unpaid';
+            $statusBadgeMap = [
+                'Unpaid'    => 'label-warning',
+                'Pending'   => 'label-info',
+                'Paid'      => 'label-success',
+                'Failed'    => 'label-danger',
+                'Cancelled' => 'label-default',
+                'Refunded'  => 'label-warning',
+            ];
+            $subBadgeClass = $statusBadgeMap[$subStatus] ?? 'label-default';
+            $hasOnlineGateways = found_invoice_mode($payment_modes, $invoice->id, false);
+            $canPayOnline = (
+                (int)$invoice->status !== (int)Invoices_model::STATUS_PAID
+                && (int)$invoice->status !== (int)Invoices_model::STATUS_CANCELLED
+                && (float)$invoice->total > 0
+                && $hasOnlineGateways
+            );
+            $payBtnLabel = in_array($subStatus, ['Failed', 'Cancelled'], true) ? 'Retry Payment' : 'Pay Now';
+        ?>
+        <div class="col-md-10 col-md-offset-1 tw-mb-6">
+            <div class="tw-border tw-border-neutral-200 tw-rounded-xl tw-bg-neutral-50 tw-p-5">
+                <div class="row tw-items-center">
+                    <div class="col-xs-12 col-md-8">
+                        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-2">
+                            <span class="tw-text-xs tw-uppercase tw-tracking-wider tw-font-semibold tw-text-neutral-500">
+                                Subscription Billing
+                            </span>
+                            <span class="label <?= e($subBadgeClass); ?> subscription-payment-status-badge">
+                                <?= e($subStatus); ?>
+                            </span>
+                        </div>
+                        <div class="row tw-mt-3">
+                            <div class="col-xs-6 col-sm-3 tw-mb-2">
+                                <div class="tw-text-xs tw-text-neutral-500">Invoice Number</div>
+                                <div class="tw-font-semibold tw-text-neutral-900">
+                                    <?= e($subscription_summary->invoice_number); ?>
+                                </div>
+                            </div>
+                            <div class="col-xs-6 col-sm-3 tw-mb-2">
+                                <div class="tw-text-xs tw-text-neutral-500">Subscription Plan</div>
+                                <div class="tw-font-semibold tw-text-neutral-900">
+                                    <?= e($subscription_summary->package_name ?: 'Subscription Plan'); ?>
+                                </div>
+                            </div>
+                            <div class="col-xs-6 col-sm-3 tw-mb-2">
+                                <div class="tw-text-xs tw-text-neutral-500">
+                                    <?= $subStatus === 'Paid' ? 'Amount Paid' : 'Amount Payable'; ?>
+                                </div>
+                                <div class="tw-font-bold tw-text-neutral-900 tw-text-base">
+                                    <?= e(app_format_money($subStatus === 'Paid' ? $subscription_summary->total_amount : $subscription_summary->amount_payable, $subscription_summary->currency_name)); ?>
+                                </div>
+                            </div>
+                            <div class="col-xs-6 col-sm-3 tw-mb-2">
+                                <div class="tw-text-xs tw-text-neutral-500">Payment Status</div>
+                                <div class="tw-font-semibold tw-text-neutral-900">
+                                    <?= e($subStatus); ?>
+                                </div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($subscription_summary->configured_gateways)) { ?>
+                        <div class="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
+                            <span class="tw-text-xs tw-text-neutral-600 tw-mr-1">Available Payment Methods:</span>
+                            <?php foreach ($subscription_summary->configured_gateways as $cg) {
+                                foreach ($cg['methods'] as $methodLabel) { ?>
+                            <span class="tw-inline-block tw-text-xs tw-font-medium tw-bg-white tw-border tw-border-neutral-200 tw-text-neutral-700 tw-rounded tw-px-2 tw-py-0.5">
+                                <?= e($methodLabel); ?>
+                            </span>
+                            <?php }
+                            } ?>
+                        </div>
+                        <?php } ?>
+                    </div>
+                    <div class="col-xs-12 col-md-4 tw-text-left md:tw-text-right tw-mt-4 md:tw-mt-0">
+                        <?php if ($canPayOnline) { ?>
+                        <button type="button" id="subscription_pay_now_btn"
+                            class="btn btn-success btn-lg tw-w-full md:tw-w-auto tw-font-semibold">
+                            <i class="fa fa-lock tw-mr-1"></i> <?= e($payBtnLabel); ?>
+                        </button>
+                        <?php } ?>
+                        <?php if ($subStatus === 'Pending' && !empty($subscription_summary->latest_tx) && ($subscription_summary->latest_tx->gateway ?? '') === 'cashfree') { ?>
+                        <div class="tw-mt-2">
+                            <a href="<?= site_url('gateways/cashfree/status/' . (int)$invoice->id . '/' . urlencode($hash)); ?>"
+                                class="btn btn-info btn-sm tw-w-full md:tw-w-auto">
+                                <i class="fa fa-refresh tw-mr-1"></i> Check Payment Status
+                            </a>
+                        </div>
+                        <?php } ?>
+                    </div>
+                </div>
+
+                <?php if ($subStatus === 'Pending') { ?>
+                <div class="alert alert-info tw-mt-3 tw-mb-0">
+                    Your online payment is currently <strong>Pending</strong> verification. Once confirmed by the payment gateway, your subscription will activate automatically. Click <strong>Check Payment Status</strong> to refresh now.
+                </div>
+                <?php } elseif ($subStatus === 'Failed' || $subStatus === 'Cancelled') { ?>
+                <div class="alert alert-danger tw-mt-3 tw-mb-0">
+                    <?= $subStatus === 'Cancelled' ? 'Your previous payment attempt was cancelled.' : 'Your previous payment attempt failed.'; ?>
+                    <?php if (!empty($subscription_summary->latest_tx->failure_reason)) { ?>
+                    <span class="tw-block tw-text-xs tw-mt-1">Reason: <?= e($subscription_summary->latest_tx->failure_reason); ?></span>
+                    <?php } ?>
+                </div>
+                <?php } elseif ($subStatus === 'Paid') { ?>
+                <div class="alert alert-success tw-mt-3 tw-mb-0">
+                    Payment verified! Your <strong><?= e($subscription_summary->package_name ?: 'subscription'); ?></strong> plan is active.
+                    <?php if (!empty($subscription_summary->latest_tx->gateway_transaction_id)) { ?>
+                    <span class="tw-block tw-text-xs tw-mt-1">Transaction ID: <?= e($subscription_summary->latest_tx->gateway_transaction_id); ?></span>
+                    <?php } ?>
+                </div>
+                <?php } elseif ($subStatus === 'Refunded') { ?>
+                <div class="alert alert-warning tw-mt-3 tw-mb-0">
+                    This payment has been <strong>Refunded</strong>.
+                    <?php if (!empty($subscription_summary->latest_tx->gateway_transaction_id)) { ?>
+                    <span class="tw-block tw-text-xs tw-mt-1">Transaction ID: <?= e($subscription_summary->latest_tx->gateway_transaction_id); ?></span>
+                    <?php } ?>
+                    <?php if (!empty($subscription_summary->latest_tx->refund_id)) { ?>
+                    <span class="tw-block tw-text-xs">Refund ID: <?= e($subscription_summary->latest_tx->refund_id); ?></span>
+                    <?php } ?>
+                </div>
+                <?php } elseif (!$hasOnlineGateways && (int)$invoice->status !== (int)Invoices_model::STATUS_PAID && (float)$invoice->total > 0) { ?>
+                <div class="alert alert-warning tw-mt-3 tw-mb-0">
+                    No active online payment gateway is currently configured. Please use an available offline method or contact the administrator to enable online payments.
+                </div>
+                <?php } ?>
+            </div>
+        </div>
+        <?php } ?>
         <?php if (is_invoice_overdue($invoice)) { ?>
         <div class="col-md-10 col-md-offset-1 tw-mb-5">
             <div class="alert alert-danger text-center">
@@ -176,11 +304,19 @@ if ($total_payments > 0) { ?>
                                 <?= _l('invoice_html_online_payment'); ?>
                             </p>
                             <?= form_open($this->uri->uri_string(), ['id' => 'online_payment_form', 'novalidate' => true]); ?>
-                            <?php foreach ($payment_modes as $mode) {
+                        <?php
+                        $configuredGatewayMethods = [];
+                        if (!empty($subscription_summary->configured_gateways)) {
+                            foreach ($subscription_summary->configured_gateways as $cg) {
+                                $configuredGatewayMethods[$cg['id']] = $cg['methods'] ?? [];
+                            }
+                        }
+                        foreach ($payment_modes as $mode) {
                                 if (! is_numeric($mode['id']) && ! empty($mode['id'])) {
                                     if (! is_payment_mode_allowed_for_invoice($mode['id'], $invoice->id)) {
                                         continue;
-                                    } ?>
+                                    }
+                                    $gwMethods = $configuredGatewayMethods[$mode['id']] ?? []; ?>
                             <div class="radio radio-success online-payment-radio">
                                 <input type="radio"
                                     value="<?= e($mode['id']); ?>"
@@ -188,6 +324,11 @@ if ($total_payments > 0) { ?>
                                     name="paymentmode">
                                 <label
                                     for="pm_<?= e($mode['id']); ?>"><?= e($mode['name']); ?></label>
+                                <?php if (!empty($gwMethods)) { ?>
+                                <div class="tw-text-xs tw-text-neutral-500 tw-ml-1 tw-mt-0.5">
+                                    Supports: <?= e(implode(', ', $gwMethods)); ?>
+                                </div>
+                                <?php } ?>
                             </div>
                             <?php if (! empty($mode['description'])) { ?>
                             <div class="mbot15">
@@ -275,8 +416,24 @@ if ($total_payments > 0) { ?>
         $('#online_payment_form').appFormValidator();
 
         var online_payments = $('.online-payment-radio');
-        if (online_payments.length == 1) {
-            online_payments.find('input').prop('checked', true);
+        if (online_payments.length >= 1 && !online_payments.find('input:checked').length) {
+            online_payments.first().find('input').prop('checked', true);
         }
+
+        $('#subscription_pay_now_btn').on('click', function() {
+            var $form = $('#online_payment_form');
+            if (!$form.length) {
+                return;
+            }
+            if (!online_payments.find('input:checked').length && online_payments.length >= 1) {
+                online_payments.first().find('input').prop('checked', true);
+            }
+            if (online_payments.length === 1 || online_payments.find('input:checked').length) {
+                $('<input>').attr({type: 'hidden', name: 'make_payment', value: '1'}).appendTo($form);
+                $form.trigger('submit');
+            } else {
+                $('html, body').animate({ scrollTop: $form.offset().top - 40 }, 'slow');
+            }
+        });
     });
 </script>

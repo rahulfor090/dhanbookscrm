@@ -64,6 +64,42 @@ if (!empty($invoice) && $invoice->is_private != '1') {
             <?= $target; ?>><?= _l('perfex_saas_click_here_to_pay'); ?></a>
     </div>
     <?php endif ?>
+
+    <?php
+    if (!perfex_saas_is_tenant() && !empty($invoice->clientid) && function_exists('get_instance')) {
+        $_ci = &get_instance();
+        $_ci->load->model('dhanbooks_payment_model');
+        if ($_ci->db->table_exists(db_prefix() . 'dhanbooks_subscription_orders')) {
+            $_pendingUpgrade = $_ci->db->select('o.*, inv.hash AS invoice_hash, inv.status AS invoice_status, pkg.name AS target_package_name')
+                ->from(db_prefix() . 'dhanbooks_subscription_orders o')
+                ->join(db_prefix() . 'invoices inv', 'inv.id = o.invoice_id', 'inner')
+                ->join(perfex_saas_table('packages') . ' pkg', 'pkg.id = o.target_package_id', 'left')
+                ->where('o.client_id', (int)$invoice->clientid)
+                ->where('o.activated_at IS NULL', null, false)
+                ->where_in('o.status', ['Unpaid', 'Pending', 'Failed'])
+                ->where('o.invoice_id !=', (int)($invoice->id ?? 0))
+                ->where_in('inv.status', [Invoices_model::STATUS_UNPAID, Invoices_model::STATUS_OVERDUE])
+                ->order_by('o.id', 'DESC')
+                ->limit(1)
+                ->get()
+                ->row();
+            if ($_pendingUpgrade && !empty($_pendingUpgrade->invoice_hash)) {
+                $_upgradePayUrl = perfex_saas_default_base_url('invoice/' . (int)$_pendingUpgrade->invoice_id . '/' . $_pendingUpgrade->invoice_hash);
+    ?>
+    <div class="alert alert-warning tw-mt-5">
+        <strong>Pending Subscription Upgrade:</strong>
+        Your upgrade invoice <strong><?= e(format_invoice_number($_pendingUpgrade->invoice_id)); ?></strong>
+        for <strong><?= e($_pendingUpgrade->target_package_name ?: 'upgraded plan'); ?></strong>
+        is awaiting payment (<?= e($_pendingUpgrade->status); ?>).
+        <a href="<?= e($_upgradePayUrl); ?>" class="tw-font-bold tw-underline" <?= $target; ?>>
+            Pay Now to Activate
+        </a>
+    </div>
+    <?php
+            }
+        }
+    }
+    ?>
 </div>
 <?php } ?>
 

@@ -147,8 +147,15 @@ trait Perfex_saas_subscription_trait
             }
         }
 
-        // Change of plan. Cancel existing invoices and its children
-        if ($old_invoice) {
+        $is_deferred_paid_upgrade = (
+            $old_invoice
+            && !$on_trial
+            && empty($old_invoice->is_mock)
+            && (int)($old_invoice->status ?? 0) === (int)Invoices_model::STATUS_PAID
+        );
+
+        // Change of plan. Cancel existing invoices only if they are unpaid/draft or not delaying upgrade activation
+        if ($old_invoice && !$is_deferred_paid_upgrade) {
             $this->cancel_company_invoice($clientid, 'immediately', $old_invoice);
         }
 
@@ -160,14 +167,23 @@ trait Perfex_saas_subscription_trait
         $next_invoice_number = get_option('next_invoice_number');
         $invoice_number      = str_pad($next_invoice_number, get_option('number_padding_prefixes'), '0', STR_PAD_LEFT);
 
-        // Payments options
+        // Payments options — ensure configured online payment gateways are included
+        $this->load->model('dhanbooks_payment_model');
         $payment_modes = $metadata->invoice->allowed_payment_modes ?? [];
-        if (empty($payment_modes)) {
+        if (empty($payment_modes) || !is_array($payment_modes)) {
+            $payment_modes = [];
             $all_payment_modes = $this->payment_modes_model->get();
             foreach ($all_payment_modes as $pmode) {
                 $payment_modes[] = $pmode['id'];
             }
         }
+        $baseCurrencyName = get_base_currency()->name ?? null;
+        foreach ($this->dhanbooks_payment_model->get_configured_online_gateways($baseCurrencyName) as $gw) {
+            if (!in_array($gw['id'], $payment_modes, true)) {
+                $payment_modes[] = $gw['id'];
+            }
+        }
+        $payment_modes = array_values(array_unique(array_map('strval', $payment_modes)));
 
         $taxes = $metadata->invoice->taxname ?? [];
         $client = $this->clients_model->get($clientid);
@@ -241,22 +257,58 @@ trait Perfex_saas_subscription_trait
             $data["status"] = Invoices_model::STATUS_PAID;
         }
 
-        // Important
-        $data[perfex_saas_column('packageid')] = $packageid;
+        // For paid upgrades, keep the current active paid package active until online/offline payment is verified
+        $defer_package_activation = $is_deferred_paid_upgrade && ((float)$data["total"] > 0);
+        if (!$defer_package_activation) {
+            $data[perfex_saas_column('packageid')] = $packageid;
+        } else {
+            // Cancel any stale unpaid upgrade invoices for this client before creating a new one
+            $this->db->where('clientid', (int)$clientid)
+                ->where_in('status', [Invoices_model::STATUS_UNPAID, Invoices_model::STATUS_OVERDUE, Invoices_model::STATUS_DRAFT])
+                ->where("id IN (SELECT invoice_id FROM " . db_prefix() . "dhanbooks_subscription_orders WHERE client_id = " . (int)$clientid . " AND activated_at IS NULL AND status IN ('Unpaid','Pending','Failed'))", null, false);
+            $staleUpgrades = $this->db->get(perfex_saas_master_db_prefix() . 'invoices')->result();
+            foreach ($staleUpgrades as $stale) {
+                $this->invoices_model->mark_as_cancelled($stale->id);
+                $this->db->where('invoice_id', (int)$stale->id)->update(db_prefix() . 'dhanbooks_subscription_orders', [
+                    'status'     => 'Cancelled',
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        }
 
-        if (!$this->invoices_model->add($data)) {
+        $new_invoice_id = $this->invoices_model->add($data);
+        if (!$new_invoice_id) {
             throw new \Exception(((object)$this->db->error())->message, 1);
         }
 
-        // clear last cancelled_invoice
-        perfex_saas_get_or_save_client_metadata($clientid, ['last_cancelled_invoice' => '', 'subscription_id' => '']);
+        $this->dhanbooks_payment_model->sync_subscription_invoice_payment_modes((int)$new_invoice_id);
+        $this->dhanbooks_payment_model->upsert_subscription_order([
+            'invoice_id'        => (int)$new_invoice_id,
+            'client_id'         => (int)$clientid,
+            'from_package_id'   => (int)($old_invoice->{perfex_saas_column('packageid')} ?? 0),
+            'target_package_id' => (int)$packageid,
+            'amount'            => (float)$data['total'],
+            'currency'          => $baseCurrencyName ?: 'INR',
+            'status'            => ($data['total'] == 0) ? 'Paid' : 'Unpaid',
+        ]);
 
-        $invoice = $this->get_company_invoice($clientid);
-        if (!$invoice) throw new \Exception(_l('perfex_saas_client_invoice_lookup_error'), 1);
+        if ($defer_package_activation) {
+            update_invoice_status($new_invoice_id, false);
+            $invoice = $this->invoices_model->get($new_invoice_id);
+            if (!$invoice) {
+                throw new \Exception(_l('perfex_saas_client_invoice_lookup_error'), 1);
+            }
+        } else {
+            // clear last cancelled_invoice
+            perfex_saas_get_or_save_client_metadata($clientid, ['last_cancelled_invoice' => '', 'subscription_id' => '']);
 
-        $new_status = update_invoice_status($invoice->id, false);
-        if ($new_status != false)
-            $invoice->status = $new_status;
+            $invoice = $this->get_company_invoice($clientid);
+            if (!$invoice) throw new \Exception(_l('perfex_saas_client_invoice_lookup_error'), 1);
+
+            $new_status = update_invoice_status($invoice->id, false);
+            if ($new_status != false)
+                $invoice->status = $new_status;
+        }
 
         // Add one time offers
         $one_time_offers = $old_customization->one_time_offers;
@@ -352,14 +404,23 @@ trait Perfex_saas_subscription_trait
 
         // Validation went well, let us update invoice or subscription
 
-        // Payments options
+        // Payments options — ensure configured online payment gateways are included
+        $this->load->model('dhanbooks_payment_model');
         $payment_modes = $metadata->invoice->allowed_payment_modes ?? [];
-        if (empty($payment_modes)) {
+        if (empty($payment_modes) || !is_array($payment_modes)) {
+            $payment_modes = [];
             $all_payment_modes = $this->payment_modes_model->get();
             foreach ($all_payment_modes as $pmode) {
                 $payment_modes[] = $pmode['id'];
             }
         }
+        $baseCurrencyName = get_base_currency()->name ?? null;
+        foreach ($this->dhanbooks_payment_model->get_configured_online_gateways($baseCurrencyName) as $gw) {
+            if (!in_array($gw['id'], $payment_modes, true)) {
+                $payment_modes[] = $gw['id'];
+            }
+        }
+        $payment_modes = array_values(array_unique(array_map('strval', $payment_modes)));
 
         $items       = get_items_by_type('invoice', $invoice->id);
 

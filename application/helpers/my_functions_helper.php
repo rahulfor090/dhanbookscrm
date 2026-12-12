@@ -1087,3 +1087,27 @@ hooks()->add_action('app_customers_footer', function () {
     echo '</script>';
     echo '<script src="' . base_url('assets/js/dhanbooks-subscription-popup.js') . '?v=' . $jsV . '"></script>';
 }, 99);
+
+// Activate subscription upgrade automatically once payment is recorded & invoice is Paid
+hooks()->add_action('after_payment_added', function ($paymentId) {
+    $CI = &get_instance();
+    $CI->load->model('payments_model');
+    $CI->load->model('invoices_model');
+    $CI->load->model('dhanbooks_payment_model');
+    $payment = $CI->payments_model->get($paymentId);
+    if (!$payment || empty($payment->invoiceid)) {
+        return;
+    }
+    $invoice = $CI->invoices_model->get($payment->invoiceid);
+    if (!$invoice || !$CI->dhanbooks_payment_model->is_subscription_invoice($invoice)) {
+        return;
+    }
+    if ((int) $invoice->status === (int) Invoices_model::STATUS_PAID) {
+        $CI->dhanbooks_payment_model->activate_subscription_for_paid_invoice((int) $invoice->id, [
+            'gateway'                => $payment->paymentmode,
+            'gateway_transaction_id' => $payment->transactionid ?? ('PAY-' . $paymentId),
+            'payment_method'         => $payment->paymentmethod ?? $payment->paymentmode,
+            'amount'                 => (float) $payment->amount,
+        ]);
+    }
+});
