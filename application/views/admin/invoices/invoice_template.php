@@ -275,13 +275,6 @@ $data_original_number = isset($invoice) ? $invoice->number : 'false';
             </div>
             <div class="col-md-6">
                 <div class="tw-ml-3">
-                    <div class="form-group">
-                        <label for="tags" class="control-label"><i class="fa fa-tag" aria-hidden="true"></i>
-                            <?= _l('tags'); ?></label>
-                        <input type="text" class="tagsinput" id="tags" name="tags"
-                            value="<?= isset($invoice) ? prep_tags_input(get_tags_in($invoice->id, 'invoice')) : ''; ?>"
-                            data-role="tagsinput">
-                    </div>
                     <div
                         class="form-group mbot15<?= count($payment_modes) > 0 ? ' select-placeholder' : ''; ?>">
                         <label for="allowed_payment_modes"
@@ -353,21 +346,7 @@ $currency_attr = hooks()->apply_filters('invoice_currency_attributes', $currency
 ?>
                             <?= render_select('currency', $currencies, ['id', 'name', 'symbol'], 'invoice_add_edit_currency', $selected, $currency_attr); ?>
                         </div>
-                        <div class="col-md-6">
-                            <?php
-                                $selected = isset($invoice) ? $invoice->sale_agent : (get_option('automatically_set_logged_in_staff_sales_agent') == '1' ? get_staff_user_id() : '');
-
-foreach ($staff as $member) {
-    if (isset($invoice) && $invoice->sale_agent == $member['staffid']) {
-        $selected = $member['staffid'];
-        break;
-    }
-}
-
-echo render_select('sale_agent', $staff, ['staffid', ['firstname', 'lastname']], 'sale_agent_string', $selected);
-?>
-
-                        </div>
+                        <input type="hidden" name="sale_agent" value="<?= e(isset($invoice) ? (int) $invoice->sale_agent : 0); ?>">
                         <div class="col-md-6">
                             <div class="form-group select-placeholder" <?php if (isset($invoice) && ! empty($invoice->is_recurring_from)) { ?>
                                 data-toggle="tooltip"
@@ -575,24 +554,18 @@ echo render_select('sale_agent', $staff, ['staffid', ['firstname', 'lastname']],
         <?php if (isset($invoice_from_project)) {
             echo '<hr class="no-mtop" />';
         } ?>
-        <div class="table-responsive s_table">
-            <table class="table invoice-items-table items table-main-invoice-edit has-calculations no-mtop">
+        <div class="table-responsive s_table db-bb-table-wrap">
+            <table class="table invoice-items-table items table-main-invoice-edit has-calculations no-mtop db-bb-items-table">
                 <thead>
                     <tr>
-                        <th></th>
-                        <th width="20%" align="left"><i class="fa-solid fa-circle-exclamation tw-mr-1"
-                                aria-hidden="true" data-toggle="tooltip"
-                                data-title="<?= _l('item_description_new_lines_notice'); ?>"></i>
-                            <?= _l('invoice_table_item_heading'); ?>
-                        </th>
-                        <th width="25%" align="left">
-                            <?= _l('invoice_table_item_description'); ?>
-                        </th>
+                        <th width="4%" align="center">NO</th>
+                        <th width="22%" align="left">ITEMS</th>
+                        <th width="11%" align="left">HSN/SAC</th>
                         <?php
                   $custom_fields = get_custom_fields('items');
 
 foreach ($custom_fields as $cf) {
-    echo '<th width="15%" align="left" class="custom_field">' . e($cf['name']) . '</th>';
+    echo '<th width="11%" align="left" class="custom_field">' . e($cf['name']) . '</th>';
 }
 $qty_heading = _l('invoice_table_quantity_heading');
 if (isset($invoice) && $invoice->show_quantity_as == 2 || isset($hours_quantity)) {
@@ -604,48 +577,54 @@ if (isset($invoice) && $invoice->show_quantity_as == 2 || isset($hours_quantity)
                         <th width="10%" align="right" class="qty">
                             <?= e($qty_heading); ?>
                         </th>
-                        <th width="15%" align="right">
-                            <?= _l('invoice_table_rate_heading'); ?>
-                        </th>
-                        <th width="20%" align="right">
-                            <?= _l('invoice_table_tax_heading'); ?>
-                        </th>
-                        <th width="10%" align="right">
-                            <?= _l('invoice_table_amount_heading'); ?>
-                        </th>
-                        <th align="center"><i class="fa fa-cog"></i></th>
+                        <th width="12%" align="right">PRICE/ITEM (<?= e($base_currency->symbol ?? '₹'); ?>)</th>
+                        <th width="12%" align="right">DISCOUNT</th>
+                        <th width="14%" align="right">TAX (GST)</th>
+                        <th width="11%" align="right">AMOUNT (<?= e($base_currency->symbol ?? '₹'); ?>)</th>
+                        <th width="4%" align="center"><i class="fa fa-cog"></i></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr class="main">
-                        <td></td>
+                        <td align="center" class="text-muted"><span class="db-main-plus">+</span></td>
                         <td>
-                            <textarea name="description" class="form-control" rows="4"
-                                placeholder="<?= _l('item_description_placeholder'); ?>"></textarea>
+                            <textarea name="description" class="form-control" rows="2"
+                                placeholder="Enter or select item name"></textarea>
                         </td>
-                        <td>
-                            <textarea name="long_description" rows="4" class="form-control"
-                                placeholder="<?= _l('item_long_description_placeholder'); ?>"></textarea>
+                        <td class="hsn-col">
+                            <input type="text" name="preview_hsn_sac" class="form-control db-hsn-input"
+                                placeholder="HSN/SAC">
+                            <input type="hidden" name="long_description" value="">
                         </td>
                         <?= render_custom_fields_items_table_add_edit_preview(); ?>
                         <td>
-                            <input type="number" name="quantity" min="0" value="1" class="form-control"
+                            <input type="number" name="quantity" min="0" step="0.01" value="1" class="form-control"
                                 placeholder="<?= _l('item_quantity_placeholder'); ?>">
                             <input type="text"
                                 placeholder="<?= _l('unit'); ?>"
-                                data-toggle="tooltip" data-title="e.q kg, lots, packs" name="unit"
+                                data-toggle="tooltip" data-title="e.g. PCS, KG, BOX" name="unit"
                                 class="form-control input-transparent text-right">
                         </td>
                         <td>
-                            <input type="number" name="rate" class="form-control"
-                                placeholder="<?= _l('item_rate_placeholder'); ?>">
+                            <input type="number" name="rate" step="0.01" class="form-control"
+                                placeholder="Price">
+                        </td>
+                        <td class="discount-col">
+                            <div class="db-line-disc-box">
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="0.01" min="0" max="100" name="preview_discount_percent" value="0"
+                                        class="form-control db-main-disc-pct" placeholder="%">
+                                    <span class="input-group-addon">%</span>
+                                </div>
+                                <small class="db-disc-amt-label text-muted"><?= e($base_currency->symbol ?? '₹'); ?> 0</small>
+                                <input type="hidden" name="preview_discount_amount" value="0">
+                            </div>
                         </td>
                         <td>
                             <?php
    $default_tax = unserialize(get_option('default_tax'));
 $select         = '<select class="selectpicker display-block tax main-tax" data-width="100%" name="taxname" multiple data-none-selected-text="' . _l('no_tax') . '">';
 
-//  $select .= '<option value=""'.(count($default_tax) == 0 ? ' selected' : '').'>'._l('no_tax').'</option>';
 foreach ($taxes as $tax) {
     $selected = '';
     if (is_array($default_tax)) {
@@ -659,12 +638,12 @@ $select .= '</select>';
 echo $select;
 ?>
                         </td>
-                        <td></td>
-                        <td>
+                        <td align="right" class="db-main-preview-amt text-muted"><?= e($base_currency->symbol ?? '₹'); ?> 0.00</td>
+                        <td align="center">
                             <?php $new_item = ! isset($invoice) ? 'undefined' : true; ?>
                             <button type="button"
                                 onclick="add_item_to_table('undefined','undefined',<?= e($new_item); ?>); return false;"
-                                class="btn pull-right btn-primary"><i class="fa fa-check"></i></button>
+                                class="btn btn-primary btn-sm" title="Add line item"><i class="fa fa-check"></i></button>
                         </td>
                     </tr>
                     <?php if (isset($invoice) || isset($add_items)) {
@@ -678,28 +657,28 @@ echo $select;
                         foreach ($add_items as $item) {
                             $manual    = false;
                             $table_row = '<tr class="sortable item">';
-                            $table_row .= '<td class="dragger">';
+                            $table_row .= '<td class="dragger text-center"><span class="db-row-num">' . $i . '</span>';
                             if (! is_numeric($item['qty'])) {
                                 $item['qty'] = 1;
                             }
                             $invoice_item_taxes = get_invoice_item_taxes($item['id']);
-                            // passed like string
                             if ($item['id'] == 0) {
                                 $invoice_item_taxes = $item['taxname'];
                                 $manual             = true;
                             }
                             $table_row .= form_hidden('' . $items_indicator . '[' . $i . '][itemid]', $item['id']);
-                            $amount = $item['rate'] * $item['qty'];
-                            $amount = app_format_number($amount);
-                            // order input
+                            $discAmt = (float) ($item['discount_amount'] ?? 0);
+                            $discPct = (float) ($item['discount_percent'] ?? 0);
+                            $lineNet = max(0, ($item['rate'] * $item['qty']) - $discAmt);
+                            $amount  = app_format_number($lineNet);
                             $table_row .= '<input type="hidden" class="order" name="' . $items_indicator . '[' . $i . '][order]">';
                             $table_row .= '</td>';
-                            $table_row .= '<td class="bold description"><textarea name="' . $items_indicator . '[' . $i . '][description]" class="form-control" rows="5">' . clear_textarea_breaks($item['description']) . '</textarea></td>';
-                            $table_row .= '<td><textarea name="' . $items_indicator . '[' . $i . '][long_description]" class="form-control" rows="5">' . clear_textarea_breaks($item['long_description']) . '</textarea></td>';
+                            $table_row .= '<td class="bold description"><textarea name="' . $items_indicator . '[' . $i . '][description]" class="form-control" rows="2">' . clear_textarea_breaks($item['description']) . '</textarea></td>';
+                            $table_row .= '<td class="hsn-col"><input type="text" name="' . $items_indicator . '[' . $i . '][hsn_sac]" class="form-control db-hsn-input" placeholder="HSN/SAC" value="' . e($item['hsn_sac'] ?? '') . '"><input type="hidden" name="' . $items_indicator . '[' . $i . '][long_description]" value="' . e(clear_textarea_breaks($item['long_description'] ?? '')) . '"></td>';
 
                             $table_row .= render_custom_fields_items_table_in($item, $items_indicator . '[' . $i . ']');
 
-                            $table_row .= '<td><input type="number" min="0" onblur="calculate_total();" onchange="calculate_total();" data-quantity name="' . $items_indicator . '[' . $i . '][qty]" value="' . $item['qty'] . '" class="form-control">';
+                            $table_row .= '<td><input type="number" min="0" step="0.01" onblur="calculate_total();" onchange="calculate_total();" data-quantity name="' . $items_indicator . '[' . $i . '][qty]" value="' . $item['qty'] . '" class="form-control">';
 
                             $unit_placeholder = '';
                             if (! $item['unit']) {
@@ -707,13 +686,20 @@ echo $select;
                                 $item['unit']     = '';
                             }
 
-                            $table_row .= '<input type="text" placeholder="' . $unit_placeholder . '" name="' . $items_indicator . '[' . $i . '][unit]" class="form-control input-transparent text-right" value="' . $item['unit'] . '">';
-
+                            $table_row .= '<input type="text" placeholder="' . $unit_placeholder . '" name="' . $items_indicator . '[' . $i . '][unit]" class="form-control input-transparent text-right" value="' . e($item['unit']) . '">';
                             $table_row .= '</td>';
-                            $table_row .= '<td class="rate"><input type="number" data-toggle="tooltip" title="' . _l('numbers_not_formatted_while_editing') . '" onblur="calculate_total();" onchange="calculate_total();" name="' . $items_indicator . '[' . $i . '][rate]" value="' . $item['rate'] . '" class="form-control"></td>';
+
+                            $table_row .= '<td class="rate"><input type="number" step="0.01" data-toggle="tooltip" title="' . _l('numbers_not_formatted_while_editing') . '" onblur="calculate_total();" onchange="calculate_total();" name="' . $items_indicator . '[' . $i . '][rate]" value="' . $item['rate'] . '" class="form-control"></td>';
+
+                            $table_row .= '<td class="discount-col"><div class="db-line-disc-box">';
+                            $table_row .= '<div class="input-group input-group-sm"><input type="number" step="0.01" min="0" max="100" name="' . $items_indicator . '[' . $i . '][discount_percent]" value="' . $discPct . '" class="form-control db-item-disc-pct" onblur="calculate_total();" onchange="calculate_total();" oninput="calculate_total();"><span class="input-group-addon">%</span></div>';
+                            $table_row .= '<input type="hidden" name="' . $items_indicator . '[' . $i . '][discount_amount]" class="db-item-disc-amt" value="' . $discAmt . '">';
+                            $table_row .= '<small class="db-disc-amt-label text-muted">' . e($base_currency->symbol ?? '₹') . ' ' . number_format($discAmt, 2) . '</small>';
+                            $table_row .= '</div></td>';
+
                             $table_row .= '<td class="taxrate">' . $this->misc_model->get_taxes_dropdown_template('' . $items_indicator . '[' . $i . '][taxname][]', $invoice_item_taxes, 'invoice', $item['id'], true, $manual) . '</td>';
                             $table_row .= '<td class="amount" align="right">' . $amount . '</td>';
-                            $table_row .= '<td><a href="#" class="btn btn-danger pull-left !tw-px-3" onclick="delete_item(this,' . $item['id'] . '); return false;"><i class="fa fa-times"></i></a></td>';
+                            $table_row .= '<td align="center"><a href="#" class="btn btn-danger btn-xs" onclick="delete_item(this,' . $item['id'] . '); return false;"><i class="fa fa-times"></i></a></td>';
                             if (isset($item['task_id'])) {
                                 if (! is_array($item['task_id'])) {
                                     $table_row .= form_hidden('billed_tasks[' . $i . '][]', $item['task_id']);
@@ -733,6 +719,33 @@ echo $select;
 ?>
                 </tbody>
             </table>
+        </div>
+
+        <!-- BillBook Add Item + Scan Barcode Bar & Subtotal Strip -->
+        <div class="db-bb-items-actions-bar">
+            <button type="button" id="db-billbook-add-item-btn" class="db-bb-add-item-dashed" title="Add Item (Shift + M)">
+                <span>+ Add Item</span>
+                <kbd class="db-bb-shortcut-hint">Shift + M</kbd>
+            </button>
+            <button type="button" id="db-scan-barcode-btn" class="btn btn-default db-bb-barcode-btn" data-toggle="modal" data-target="#db_barcode_scan_modal">
+                <i class="fa-solid fa-barcode"></i> Scan Barcode
+            </button>
+        </div>
+
+        <div class="db-bb-subtotal-bar">
+            <div class="db-bb-sub-cell db-bb-sub-title">Subtotal</div>
+            <div class="db-bb-sub-cell">
+                <span class="text-muted">Item Discounts:</span>
+                <strong id="db-bb-total-discount"><?= e($base_currency->symbol ?? '₹'); ?> 0.00</strong>
+            </div>
+            <div class="db-bb-sub-cell">
+                <span class="text-muted">GST Tax:</span>
+                <strong id="db-bb-total-tax"><?= e($base_currency->symbol ?? '₹'); ?> 0.00</strong>
+            </div>
+            <div class="db-bb-sub-cell">
+                <span class="text-muted">Final Total:</span>
+                <strong id="db-bb-total-amount"><?= e($base_currency->symbol ?? '₹'); ?> 0.00</strong>
+            </div>
         </div>
         <div class="col-md-8 col-md-offset-4">
             <table class="table text-right">

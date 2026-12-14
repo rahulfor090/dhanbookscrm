@@ -9,6 +9,7 @@ class Invoice_items_model extends App_Model
     public function __construct()
     {
         parent::__construct();
+        $this->load->model('dhanbooks_billbook_model');
     }
 
     /**
@@ -84,10 +85,16 @@ class Invoice_items_model extends App_Model
                 $rateCurrencyColumns .= $column . ',';
             }
         }
+        $extraItemSelect = '';
+        foreach (['hsn_sac', 'item_type', 'purchase_price', 'tax_inclusive', 'discount_percent', 'discount_amount', 'opening_stock', 'minimum_stock', 'barcode', 'show_in_online_store', 'party_wise_prices'] as $extCol) {
+            if (in_array($extCol, $columns, true)) {
+                $extraItemSelect .= ',' . db_prefix() . 'items.' . $extCol;
+            }
+        }
         $this->db->select($rateCurrencyColumns . '' . db_prefix() . 'items.id as itemid,rate,
             t1.taxrate as taxrate,t1.id as taxid,t1.name as taxname,
             t2.taxrate as taxrate_2,t2.id as taxid_2,t2.name as taxname_2,
-            description,long_description,group_id,' . db_prefix() . 'items_groups.name as group_name,unit');
+            description,long_description,group_id,' . db_prefix() . 'items_groups.name as group_name,unit' . $extraItemSelect);
         $this->db->from(db_prefix() . 'items');
         $this->db->join('' . db_prefix() . 'taxes t1', 't1.id = ' . db_prefix() . 'items.tax', 'left');
         $this->db->join('' . db_prefix() . 'taxes t2', 't2.id = ' . db_prefix() . 'items.tax2', 'left');
@@ -163,11 +170,34 @@ class Invoice_items_model extends App_Model
                     ],
                 ];
                 $this->dbforge->add_column('items', $field);
+                $columns[] = $column;
             }
         }
 
         $data          = hooks()->apply_filters('before_item_created', $data);
         $custom_fields = Arr::pull($data, 'custom_fields') ?? [];
+
+        if (!isset($data['long_description'])) {
+            $data['long_description'] = '';
+        }
+        if (isset($data['rate'])) {
+            $data['rate'] = (float) $data['rate'];
+        }
+        foreach (['purchase_price', 'discount_percent', 'discount_amount', 'opening_stock', 'minimum_stock'] as $numCol) {
+            if (isset($data[$numCol])) {
+                $data[$numCol] = $data[$numCol] === '' ? 0 : (float) $data[$numCol];
+            }
+        }
+        if (isset($data['tax_inclusive'])) {
+            $data['tax_inclusive'] = !empty($data['tax_inclusive']) ? 1 : 0;
+        }
+        if (isset($data['show_in_online_store'])) {
+            $data['show_in_online_store'] = !empty($data['show_in_online_store']) ? 1 : 0;
+        }
+        if (isset($data['item_type'])) {
+            $data['item_type'] = $data['item_type'] === 'service' ? 'service' : 'product';
+        }
+        $data = array_intersect_key($data, array_flip($columns));
 
         $this->db->insert('items', $data);
 
@@ -220,12 +250,32 @@ class Invoice_items_model extends App_Model
                     ],
                 ];
                 $this->dbforge->add_column('items', $field);
+                $columns[] = $column;
             }
         }
 
         $updated       = false;
         $data          = hooks()->apply_filters('before_update_item', $data, $itemid);
         $custom_fields = Arr::pull($data, 'custom_fields') ?? [];
+
+        if (isset($data['rate'])) {
+            $data['rate'] = (float) $data['rate'];
+        }
+        foreach (['purchase_price', 'discount_percent', 'discount_amount', 'opening_stock', 'minimum_stock'] as $numCol) {
+            if (isset($data[$numCol])) {
+                $data[$numCol] = $data[$numCol] === '' ? 0 : (float) $data[$numCol];
+            }
+        }
+        if (array_key_exists('tax_inclusive', $data)) {
+            $data['tax_inclusive'] = !empty($data['tax_inclusive']) ? 1 : 0;
+        }
+        if (array_key_exists('show_in_online_store', $data)) {
+            $data['show_in_online_store'] = !empty($data['show_in_online_store']) ? 1 : 0;
+        }
+        if (isset($data['item_type'])) {
+            $data['item_type'] = $data['item_type'] === 'service' ? 'service' : 'product';
+        }
+        $data = array_intersect_key($data, array_flip($columns));
 
         $this->db->where('id', $itemid);
         $this->db->update('items', $data);
@@ -256,14 +306,23 @@ class Invoice_items_model extends App_Model
 
     public function search($q)
     {
-        $this->db->select('rate, id, description as name, long_description as subtext');
+        $columns = $this->db->list_fields(db_prefix() . 'items');
+        $this->db->select('rate, id, description as name, long_description as subtext' . (in_array('hsn_sac', $columns, true) ? ', hsn_sac' : ''));
         $this->db->like('description', $q);
         $this->db->or_like('long_description', $q);
+        if (in_array('hsn_sac', $columns, true)) {
+            $this->db->or_like('hsn_sac', $q);
+        }
+        if (in_array('barcode', $columns, true)) {
+            $this->db->or_like('barcode', $q);
+        }
 
         $items = $this->db->get(db_prefix() . 'items')->result_array();
 
         foreach ($items as $key => $item) {
-            $items[$key]['subtext'] = strip_tags(mb_substr($item['subtext'], 0, 200)) . '...';
+            $hsnPart = !empty($item['hsn_sac']) ? ('HSN/SAC: ' . $item['hsn_sac'] . ' ') : '';
+            $descSub = strip_tags(mb_substr((string)$item['subtext'], 0, 160));
+            $items[$key]['subtext'] = trim($hsnPart . ($descSub !== '' ? $descSub : ''));
             $items[$key]['name']    = '(' . app_format_number($item['rate']) . ') ' . $item['name'];
         }
 

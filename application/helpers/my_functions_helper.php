@@ -173,13 +173,15 @@ hooks()->add_action('app_admin_head', function () {
 });
 
 hooks()->add_action('app_admin_assets_added', function () {
+    $CI = &get_instance();
     if (dhanbooks_use_modern_admin_ui()) {
-        $CI = &get_instance();
         $cssV = @filemtime(FCPATH . 'assets/css/dhanbooks-admin.css') ?: '3.0';
-        $jsV  = @filemtime(FCPATH . 'assets/js/dhanbooks-admin.js') ?: '3.0';
         $CI->app_css->add('dhanbooks-admin-css', base_url('assets/css/dhanbooks-admin.css') . '?v=' . $cssV, 'admin', ['app-css']);
-        $CI->app_scripts->add('dhanbooks-admin-js', base_url('assets/js/dhanbooks-admin.js') . '?v=' . $jsV, 'admin', ['app-js']);
     }
+    $bbCssV = @filemtime(FCPATH . 'assets/css/dhanbooks-billbook.css') ?: '1.0';
+    $jsV    = @filemtime(FCPATH . 'assets/js/dhanbooks-admin.js') ?: '3.1';
+    $CI->app_css->add('dhanbooks-billbook-css', base_url('assets/css/dhanbooks-billbook.css') . '?v=' . $bbCssV, 'admin', ['app-css']);
+    $CI->app_scripts->add('dhanbooks-admin-js', base_url('assets/js/dhanbooks-admin.js') . '?v=' . $jsV, 'admin', ['app-js']);
 });
 
 hooks()->add_action('before_start_render_dashboard_content', function () {

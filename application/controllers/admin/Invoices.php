@@ -9,6 +9,7 @@ class Invoices extends AdminController
         parent::__construct();
         $this->load->model('invoices_model');
         $this->load->model('credit_notes_model');
+        $this->load->model('dhanbooks_billbook_model');
     }
 
     /* Get all invoices in case user go on index page */
@@ -412,6 +413,10 @@ class Invoices extends AdminController
         $data['currencies'] = $this->currencies_model->get();
 
         $data['base_currency'] = $this->currencies_model->get_base_currency();
+
+        $this->load->model('clients_model');
+        $data['customer_groups'] = $this->clients_model->get_groups();
+        $data['countries']       = get_all_countries();
 
         $data['staff']     = $this->staff_model->get('', ['active' => 1]);
         $data['title']     = $title;
@@ -891,5 +896,183 @@ class Invoices extends AdminController
             || staff_can('edit', 'invoices')
             || staff_can('view', 'invoices')
             || staff_can('view_own', 'invoices');
+    }
+
+    /**
+     * AJAX: Create a BillBook-style Party (Customer/Supplier) directly from Invoice page and return for auto-select.
+     *
+     * @return void
+     */
+    public function quick_create_customer()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (staff_cant('create', 'customers')) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => _l('access_denied')]);
+            return;
+        }
+        if (strtoupper($this->input->method()) !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Invalid request method.']);
+            return;
+        }
+
+        $post          = $this->input->post();
+        $company       = trim((string) ($post['company'] ?? ''));
+        $mobile        = trim((string) ($post['phonenumber'] ?? $post['mobile_number'] ?? ''));
+        $gstin         = strtoupper(trim((string) ($post['vat'] ?? $post['gstin'] ?? '')));
+        $pan           = strtoupper(trim((string) ($post['pan_number'] ?? '')));
+        $email         = trim((string) ($post['email'] ?? ''));
+        $billingStreet = trim((string) ($post['billing_street'] ?? ''));
+        $billingCity   = trim((string) ($post['billing_city'] ?? ''));
+        $billingState  = trim((string) ($post['billing_state'] ?? ''));
+        $billingZip    = trim((string) ($post['billing_zip'] ?? ''));
+        $billingCtry   = (int) ($post['billing_country'] ?? 0);
+
+        if ($company === '') {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Customer / Party Name is required.']);
+            return;
+        }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Please enter a valid email address.']);
+            return;
+        }
+
+        $this->load->model('clients_model');
+
+        // Handle groups_in / Customer Category (including optional inline new category name)
+        $groupsIn = [];
+        if (!empty($post['groups_in'])) {
+            $groupsIn = is_array($post['groups_in']) ? array_filter(array_map('intval', $post['groups_in'])) : [(int) $post['groups_in']];
+        }
+        $newCat = trim((string) ($post['new_category_name'] ?? ''));
+        if ($newCat !== '' && empty($groupsIn)) {
+            $existingGrp = $this->db->where('name', $newCat)->get(db_prefix() . 'customers_groups')->row();
+            if ($existingGrp) {
+                $groupsIn[] = (int) $existingGrp->id;
+            } else {
+                $this->db->insert(db_prefix() . 'customers_groups', ['name' => $newCat]);
+                $grpId = (int) $this->db->insert_id();
+                if ($grpId > 0) {
+                    $groupsIn[] = $grpId;
+                }
+            }
+        }
+
+        $sameAsBilling = !empty($post['same_as_billing']);
+        $shipStreet    = $sameAsBilling ? $billingStreet : trim((string) ($post['shipping_street'] ?? ''));
+        $shipCity      = $sameAsBilling ? $billingCity : trim((string) ($post['shipping_city'] ?? ''));
+        $shipState     = $sameAsBilling ? $billingState : trim((string) ($post['shipping_state'] ?? ''));
+        $shipZip       = $sameAsBilling ? $billingZip : trim((string) ($post['shipping_zip'] ?? ''));
+        $shipCountry   = $sameAsBilling ? $billingCtry : (int) ($post['shipping_country'] ?? 0);
+
+        $clientPayload = [
+            'company'               => $company,
+            'phonenumber'           => $mobile,
+            'vat'                   => $gstin,
+            'address'               => $billingStreet,
+            'city'                  => $billingCity,
+            'state'                 => $billingState,
+            'zip'                   => $billingZip,
+            'country'               => $billingCtry,
+            'billing_street'        => $billingStreet,
+            'billing_city'          => $billingCity,
+            'billing_state'         => $billingState,
+            'billing_zip'           => $billingZip,
+            'billing_country'       => $billingCtry,
+            'shipping_street'       => $shipStreet,
+            'shipping_city'         => $shipCity,
+            'shipping_state'        => $shipState,
+            'shipping_zip'          => $shipZip,
+            'shipping_country'      => $shipCountry,
+            'groups_in'             => $groupsIn,
+            'donotsendwelcomeemail' => true,
+        ];
+
+        if (!empty($post['custom_fields']['customers']) && is_array($post['custom_fields']['customers'])) {
+            $clientPayload['custom_fields'] = ['customers' => $post['custom_fields']['customers']];
+        }
+
+        $contactName  = trim((string) ($post['contact_person_name'] ?? ''));
+        $contactPhone = trim((string) ($post['contact_person_phone'] ?? ''));
+        $contactEmail = trim((string) ($post['contact_person_email'] ?? ''));
+        $primaryEmail = $contactEmail !== '' ? $contactEmail : $email;
+        $withContact  = false;
+
+        if ($primaryEmail !== '' && filter_var($primaryEmail, FILTER_VALIDATE_EMAIL) && !$this->clients_model->get_contact_by_email($primaryEmail)) {
+            $nameParts = preg_split('/\s+/', $contactName !== '' ? $contactName : $company, 2);
+            $clientPayload['firstname'] = $nameParts[0] ?? $company;
+            $clientPayload['lastname']  = $nameParts[1] ?? '';
+            $clientPayload['email']     = $primaryEmail;
+            if ($contactPhone !== '') {
+                $clientPayload['contact_phonenumber'] = $contactPhone;
+            }
+            $clientPayload['password']   = bin2hex(random_bytes(8));
+            $clientPayload['is_primary'] = 1;
+            $withContact = true;
+        }
+
+        $clientId = $this->clients_model->add($clientPayload, $withContact);
+        if (!$clientId) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Could not create party record.']);
+            return;
+        }
+
+        $this->dhanbooks_billbook_model->save_party_details((int) $clientId, [
+            'party_type'           => $post['party_type'] ?? 'customer',
+            'mobile_number'        => $mobile,
+            'gstin'                => $gstin,
+            'pan_number'           => $pan,
+            'email'                => $email,
+            'opening_balance'      => $post['opening_balance'] ?? 0,
+            'balance_type'         => $post['balance_type'] ?? 'to_collect',
+            'credit_period_days'   => $post['credit_period_days'] ?? 0,
+            'credit_limit'         => $post['credit_limit'] ?? 0,
+            'bank_account_holder'  => $post['bank_account_holder'] ?? '',
+            'bank_account_number'  => $post['bank_account_number'] ?? '',
+            'bank_ifsc'            => $post['bank_ifsc'] ?? '',
+            'bank_name'            => $post['bank_name'] ?? '',
+            'bank_branch'          => $post['bank_branch'] ?? '',
+            'upi_id'               => $post['upi_id'] ?? '',
+            'contact_person_name'  => $contactName,
+            'contact_person_phone' => $contactPhone,
+            'contact_person_email' => $contactEmail,
+        ]);
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Party saved and selected in invoice.',
+            'client'  => [
+                'id'   => (int) $clientId,
+                'name' => $company,
+            ],
+        ]);
+    }
+
+    /**
+     * AJAX: Find item by Barcode, HSN/SAC, ID, or Item Name for Scan Barcode modal.
+     *
+     * @return void
+     */
+    public function find_item_by_barcode()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (staff_cant('view', 'items') && staff_cant('create', 'invoices') && staff_cant('edit', 'invoices')) {
+            http_response_code(403);
+            echo json_encode(['found' => false, 'message' => _l('access_denied')]);
+            return;
+        }
+
+        $code = trim((string) ($this->input->get_post('code', true) ?? ''));
+        $item = $this->dhanbooks_billbook_model->find_item_by_barcode($code);
+        if (!$item) {
+            echo json_encode(['found' => false, 'message' => 'No matching item found for barcode / code "' . html_escape($code) . '".']);
+            return;
+        }
+
+        echo json_encode(['found' => true, 'item' => $item]);
     }
 }

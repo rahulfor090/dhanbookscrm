@@ -1104,6 +1104,16 @@ class Invoices_model extends App_Model
                 $updated = true;
             }
 
+            if (update_sales_item_post($item['itemid'], $item, 'hsn_sac')) {
+                $updated = true;
+            }
+            if (update_sales_item_post($item['itemid'], $item, 'discount_percent')) {
+                $updated = true;
+            }
+            if (update_sales_item_post($item['itemid'], $item, 'discount_amount')) {
+                $updated = true;
+            }
+
             if (isset($item['custom_fields'])) {
                 if (handle_custom_fields_post($item['itemid'], $item['custom_fields'])) {
                     $updated = true;

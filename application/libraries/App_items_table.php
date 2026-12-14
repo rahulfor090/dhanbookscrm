@@ -76,6 +76,10 @@ class App_items_table extends App_items_table_template
                 . e($this->period_merge_field($item['description']))
                 . '</strong></span>';
 
+                if (! empty($item['hsn_sac'])) {
+                    $itemHTML .= '<br /><span style="color:#64748b;font-size:' . max(9, $this->get_pdf_font_size() - 2) . 'px;">HSN/SAC: ' . e($item['hsn_sac']) . '</span>';
+                }
+
                 if (! empty($item['long_description'])) {
                     $itemHTML .= '<br />';
                 }
@@ -86,6 +90,14 @@ class App_items_table extends App_items_table_template
              */
             if (! empty($item['long_description'])) {
                 $itemHTML .= '<span style="color:#424242;">' . process_text_content_for_display($this->period_merge_field($item['long_description'])) . '</span>';
+            }
+
+            if (! empty($item['discount_amount']) && (float) $item['discount_amount'] > 0) {
+                $discTxt = app_format_money((float) $item['discount_amount'], $this->transaction->currency_name, $this->exclude_currency());
+                if (! empty($item['discount_percent']) && (float) $item['discount_percent'] > 0) {
+                    $discTxt .= ' (' . rtrim(rtrim(number_format((float) $item['discount_percent'], 2, '.', ''), '0'), '.') . '%)';
+                }
+                $itemHTML .= '<br /><span style="color:#059669;font-size:' . max(9, $this->get_pdf_font_size() - 2) . 'px;">Discount: -' . e($discTxt) . '</span>';
             }
 
             $itemHTML .= '</td>';
@@ -135,9 +147,10 @@ class App_items_table extends App_items_table_template
              * Possible action hook user to include tax in item total amount calculated with the quantiy
              * eq Rate * QTY + TAXES APPLIED
              */
+            $lineNetAmount = max(0, ($item['qty'] * $item['rate']) - (float)($item['discount_amount'] ?? 0));
             $item_amount_with_quantity = hooks()->apply_filters(
                 'item_preview_amount_with_currency',
-                app_format_money(($item['qty'] * $item['rate']), $this->transaction->currency_name, $this->exclude_currency()),
+                app_format_money($lineNetAmount, $this->transaction->currency_name, $this->exclude_currency()),
                 $item,
                 $this->transaction,
                 $this->exclude_currency()

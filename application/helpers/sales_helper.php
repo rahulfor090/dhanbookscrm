@@ -650,14 +650,15 @@ function update_sales_total_tax_column($id, $type, $table)
                     $tax_not_calc = true;
                 }
 
+                $lineBase = max(0, ($item['qty'] * $item['rate']) - (float)($item['discount_amount'] ?? 0));
                 if ($tax_not_calc == true) {
                     $taxes[$tax['taxname']]          = [];
                     $taxes[$tax['taxname']]['total'] = [];
-                    array_push($taxes[$tax['taxname']]['total'], (($item['qty'] * $item['rate']) / 100 * $tax['taxrate']));
+                    array_push($taxes[$tax['taxname']]['total'], ($lineBase / 100 * $tax['taxrate']));
                     $taxes[$tax['taxname']]['tax_name'] = $tax['taxname'];
                     $taxes[$tax['taxname']]['taxrate']  = $tax['taxrate'];
                 } else {
-                    array_push($taxes[$tax['taxname']]['total'], (($item['qty'] * $item['rate']) / 100 * $tax['taxrate']));
+                    array_push($taxes[$tax['taxname']]['total'], ($lineBase / 100 * $tax['taxrate']));
                 }
             }
         }
@@ -744,18 +745,25 @@ function add_new_sales_item_post($item, $rel_id, $rel_type)
     $CI         = &get_instance();
     $isOptional = $item['is_optional'] ?? false;
 
-    $CI->db->insert(db_prefix() . 'itemable', [
-        'description'      => $item['description'],
-        'long_description' => nl2br($item['long_description']),
-        'qty'              => $item['qty'],
-        'rate'             => number_format($item['rate'], get_decimal_places(), '.', ''),
+    $insertItem = [
+        'description'      => $item['description'] ?? '',
+        'long_description' => nl2br((string)($item['long_description'] ?? '')),
+        'qty'              => $item['qty'] ?? 1,
+        'rate'             => number_format((float)($item['rate'] ?? 0), get_decimal_places(), '.', ''),
         'rel_id'           => $rel_id,
         'rel_type'         => $rel_type,
-        'item_order'       => $item['order'],
-        'unit'             => $item['unit'],
+        'item_order'       => $item['order'] ?? 0,
+        'unit'             => $item['unit'] ?? '',
         'is_optional'      => $isOptional ? 1 : 0,
         'is_selected'      => $isOptional ? ($item['is_selected'] ?? 0) : 1,
-    ]);
+    ];
+    if ($CI->db->field_exists('hsn_sac', db_prefix() . 'itemable')) {
+        $insertItem['hsn_sac']          = trim((string)($item['hsn_sac'] ?? ''));
+        $insertItem['discount_percent'] = round((float)($item['discount_percent'] ?? 0), 2);
+        $insertItem['discount_amount']  = round((float)($item['discount_amount'] ?? 0), 2);
+    }
+
+    $CI->db->insert(db_prefix() . 'itemable', $insertItem);
 
     $id = $CI->db->insert_id();
 
@@ -777,15 +785,24 @@ function add_new_sales_item_post($item, $rel_id, $rel_type)
  */
 function update_sales_item_post($item_id, $data, $field = '')
 {
+    $CI     = &get_instance();
     $update = [];
 
     if ($field !== '') {
+        if (!array_key_exists($field, $data) && $field !== 'item_order' && $field !== 'is_optional') {
+            return false;
+        }
+        if (in_array($field, ['hsn_sac', 'discount_percent', 'discount_amount'], true) && !$CI->db->field_exists($field, db_prefix() . 'itemable')) {
+            return false;
+        }
         if ($field == 'long_description') {
-            $update[$field] = nl2br($data[$field]);
+            $update[$field] = nl2br((string)($data[$field] ?? ''));
         } elseif ($field == 'rate') {
-            $update[$field] = number_format($data[$field], get_decimal_places(), '.', '');
+            $update[$field] = number_format((float)($data[$field] ?? 0), get_decimal_places(), '.', '');
         } elseif ($field == 'item_order') {
-            $update[$field] = $data['order'];
+            $update[$field] = $data['order'] ?? 0;
+        } elseif (in_array($field, ['discount_percent', 'discount_amount'], true)) {
+            $update[$field] = round((float)($data[$field] ?? 0), 2);
         } else {
             $update[$field] = $data[$field];
         }
@@ -799,18 +816,22 @@ function update_sales_item_post($item_id, $data, $field = '')
         $isOptional = $data['is_optional'] ?? false;
 
         $update = [
-            'item_order'       => $data['order'],
-            'description'      => $data['description'],
-            'long_description' => nl2br($data['long_description']),
-            'rate'             => number_format($data['rate'], get_decimal_places(), '.', ''),
-            'qty'              => $data['qty'],
-            'unit'             => $data['unit'],
+            'item_order'       => $data['order'] ?? 0,
+            'description'      => $data['description'] ?? '',
+            'long_description' => nl2br((string)($data['long_description'] ?? '')),
+            'rate'             => number_format((float)($data['rate'] ?? 0), get_decimal_places(), '.', ''),
+            'qty'              => $data['qty'] ?? 1,
+            'unit'             => $data['unit'] ?? '',
             'is_optional'      => $isOptional ? 1 : 0,
             'is_selected'      => $isOptional ? ($data['is_selected'] ?? 0) : 1,
         ];
+        if ($CI->db->field_exists('hsn_sac', db_prefix() . 'itemable')) {
+            $update['hsn_sac']          = trim((string)($data['hsn_sac'] ?? ''));
+            $update['discount_percent'] = round((float)($data['discount_percent'] ?? 0), 2);
+            $update['discount_amount']  = round((float)($data['discount_amount'] ?? 0), 2);
+        }
     }
 
-    $CI = &get_instance();
     $CI->db->where('id', $item_id);
     $CI->db->update(db_prefix() . 'itemable', $update);
 

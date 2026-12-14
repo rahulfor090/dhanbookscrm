@@ -125,6 +125,8 @@ function _get_sales_feature_unused_names()
         'save_and_send', 'merge_current_invoice',
         'cancel_merged_invoices', 'invoices_to_merge',
         'tags', 's_prefix', 'save_and_record_payment',
+        'hsn_sac', 'discount_amount', 'preview_hsn_sac',
+        'preview_discount_percent', 'preview_discount_amount',
     ];
 }
 

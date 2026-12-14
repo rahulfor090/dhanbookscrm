@@ -10,6 +10,7 @@ class Invoice_items extends AdminController
     {
         parent::__construct();
         $this->load->model('invoice_items_model');
+        $this->load->model('dhanbooks_billbook_model');
     }
 
     /* List all available items */
@@ -46,6 +47,21 @@ class Invoice_items extends AdminController
         if (staff_can('view',  'items')) {
             if ($this->input->post()) {
                 $data = $this->input->post();
+                if (trim((string)($data['description'] ?? '')) === '') {
+                    header('HTTP/1.0 422 Unprocessable Entity');
+                    echo json_encode(['success' => false, 'message' => 'Item Name is required.']);
+                    die;
+                }
+                if (!empty($data['new_group_name']) && empty($data['group_id'])) {
+                    $grpName = trim((string)$data['new_group_name']);
+                    $existingGrp = $this->db->where('name', $grpName)->get(db_prefix() . 'items_groups')->row();
+                    if ($existingGrp) {
+                        $data['group_id'] = (int)$existingGrp->id;
+                    } else {
+                        $this->db->insert(db_prefix() . 'items_groups', ['name' => $grpName]);
+                        $data['group_id'] = (int)$this->db->insert_id();
+                    }
+                }
                 if ($data['itemid'] == '') {
                     if (staff_cant('create', 'items')) {
                         header('HTTP/1.0 400 Bad error');
