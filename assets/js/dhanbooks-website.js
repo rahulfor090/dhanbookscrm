@@ -470,4 +470,65 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
   }
+
+  // HisabKitab-Style Industry Sector Filter & Live Search on /solutions and /industries
+  var hkTabs = document.querySelectorAll('[data-hk-sector]');
+  var hkBlocks = document.querySelectorAll('[data-hk-sector-block]');
+  var hkSearch = document.getElementById('db-hk-industry-search');
+  var hkEmpty = document.getElementById('db-hk-no-results');
+
+  if (hkTabs.length && hkBlocks.length) {
+    var activeSector = 'all';
+
+    var applyIndustryFilters = function () {
+      var q = hkSearch ? hkSearch.value.trim().toLowerCase() : '';
+      var totalVisible = 0;
+
+      hkBlocks.forEach(function (block) {
+        var blockSector = block.getAttribute('data-hk-sector-block');
+        var sectorMatches = (activeSector === 'all' || blockSector === activeSector);
+        var cards = block.querySelectorAll('.db-hk-ind-card');
+        var visibleInBlock = 0;
+
+        cards.forEach(function (card) {
+          var title = card.getAttribute('data-hk-industry-title') || '';
+          var match = sectorMatches && (q === '' || title.indexOf(q) !== -1);
+          card.style.display = match ? '' : 'none';
+          if (match) {
+            visibleInBlock++;
+            totalVisible++;
+          }
+        });
+
+        block.style.display = visibleInBlock > 0 ? '' : 'none';
+      });
+
+      if (hkEmpty) {
+        hkEmpty.style.display = totalVisible === 0 ? 'block' : 'none';
+      }
+    };
+
+    hkTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        activeSector = tab.getAttribute('data-hk-sector') || 'all';
+        hkTabs.forEach(function (t) { t.classList.remove('is-active'); });
+        tab.classList.add('is-active');
+        applyIndustryFilters();
+      });
+    });
+
+    if (hkSearch) {
+      hkSearch.addEventListener('input', applyIndustryFilters);
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var initSector = params.get('sector');
+    if (initSector) {
+      hkTabs.forEach(function (tab) {
+        if (tab.getAttribute('data-hk-sector') === initSector) {
+          tab.click();
+        }
+      });
+    }
+  }
 });

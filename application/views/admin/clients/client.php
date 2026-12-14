@@ -80,6 +80,17 @@
             <?php } ?>
         </div>
 
+<?php if (!isset($client)) { ?>
+        <div class="row">
+            <div class="col-md-12">
+                <?php $this->load->view('admin/invoices/billbook_party_modal', [
+                    'db_party_inline' => true,
+                    'customer_groups' => $customer_groups ?? ($groups ?? []),
+                    'countries'       => $party_countries ?? [],
+                ]); ?>
+            </div>
+        </div>
+<?php } else { ?>
         <div class="md:tw-flex md:tw-gap-6">
             <?php if (isset($client)) { ?>
             <div class="md:tw-max-w-64 tw-w-full">
@@ -123,7 +134,7 @@
                 </div>
             </div>
         </div>
-
+<?php } ?>
     </div>
 </div>
 <?php init_tail(); ?>
@@ -134,8 +145,8 @@
             'customer');
     });
 </script>
-<?php } ?>
 <?php $this->load->view('admin/clients/client_js'); ?>
+<?php } ?>
 </body>
 
 </html>

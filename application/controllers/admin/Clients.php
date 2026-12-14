@@ -39,8 +39,10 @@ class Clients extends AdminController
 
         $data['contacts_logged_in_today'] = $this->clients_model->get_contacts('', 'last_login LIKE "' . date('Y-m-d') . '%"' . $whereContactsLoggedIn);
 
-        $data['countries'] = $this->clients_model->get_clients_distinct_countries();
-        $data['table'] = App_table::find('clients');
+        $data['countries']       = $this->clients_model->get_clients_distinct_countries();
+        $data['customer_groups'] = $data['groups'];
+        $data['party_countries'] = get_all_countries();
+        $data['table']           = App_table::find('clients');
         $this->load->view('admin/clients/manage', $data);
     }
 
@@ -141,7 +143,9 @@ class Clients extends AdminController
         $data['groups'] = $this->clients_model->get_groups();
 
         if ($id == '') {
-            $title = _l('add_new', _l('client'));
+            $title                  = _l('add_new', _l('client'));
+            $data['customer_groups'] = $data['groups'];
+            $data['party_countries'] = get_all_countries();
         } else {
             $client                = $this->clients_model->get($id);
             $data['customer_tabs'] = get_customer_profile_tabs($id);

@@ -97,6 +97,7 @@
                     <div class="tw-flex tw-justify-between tw-items-center tw-gap-x-1">
                         <?php if (staff_can('create', 'customers')) { ?>
                         <a href="<?= admin_url('clients/client'); ?>"
+                            id="db-new-customer-btn"
                             class="btn btn-primary">
                             <i class="fa-regular fa-plus tw-mr-1"></i>
                             <?= _l('new_client'); ?>
@@ -225,6 +226,12 @@ $table_data = hooks()->apply_filters('customers_table_columns', $table_data);
         </div>
     </div>
 </div>
+<?php if (staff_can('create', 'customers')) {
+    $this->load->view('admin/invoices/billbook_party_modal', [
+        'customer_groups' => $customer_groups ?? ($groups ?? []),
+        'countries'       => $party_countries ?? [],
+    ]);
+} ?>
 <?php init_tail(); ?>
 <script>
     $(function() {

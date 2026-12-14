@@ -1,16 +1,33 @@
-<?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
-<!-- BillBook-style Create New Party Modal -->
-<div class="modal fade db-bb-modal" id="db_billbook_party_modal" tabindex="-1" role="dialog" aria-labelledby="dbBillbookPartyTitle">
+<?php defined('BASEPATH') or exit('No direct script access allowed');
+$dbPartyInline      = !empty($db_party_inline);
+$dbPartyTitle       = $db_party_title ?? 'Create New Party';
+$dbPartyAction      = $db_party_action ?? admin_url('invoices/quick_create_customer');
+$dbPartyDefaultType = ($db_party_default_type ?? 'customer') === 'supplier' ? 'supplier' : 'customer';
+?>
+<!-- BillBook-style Create New Party <?= $dbPartyInline ? 'Page Card' : 'Modal'; ?> -->
+<?php if ($dbPartyInline) { ?>
+<div class="db-bb-modal db-bb-inline-party" id="db_billbook_party_inline_card" data-default-party-type="<?= e($dbPartyDefaultType); ?>">
+    <div class="db-bb-modal-dialog" role="document">
+        <div class="db-bb-modal-content">
+            <div class="db-bb-modal-header">
+                <h4 class="modal-title" id="dbBillbookPartyTitle"><?= e($dbPartyTitle); ?></h4>
+                <a href="<?= admin_url('clients'); ?>" class="close db-bb-close" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </a>
+            </div>
+<?php } else { ?>
+<div class="modal fade db-bb-modal" id="db_billbook_party_modal" data-default-party-type="<?= e($dbPartyDefaultType); ?>" tabindex="-1" role="dialog" aria-labelledby="dbBillbookPartyTitle">
     <div class="modal-dialog modal-lg db-bb-modal-dialog" role="document">
         <div class="modal-content db-bb-modal-content">
             <div class="modal-header db-bb-modal-header">
-                <h4 class="modal-title" id="dbBillbookPartyTitle">Create New Party</h4>
+                <h4 class="modal-title" id="dbBillbookPartyTitle"><?= e($dbPartyTitle); ?></h4>
                 <button type="button" class="close db-bb-close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
+<?php } ?>
 
-            <?= form_open(admin_url('invoices/quick_create_customer'), ['id' => 'db_billbook_party_form']); ?>
+            <?= form_open($dbPartyAction, ['id' => 'db_billbook_party_form']); ?>
             <div class="modal-body db-bb-modal-body">
                 <div class="db-bb-split">
                     <!-- Left Vertical Sidebar -->
@@ -54,14 +71,14 @@
                                 <div class="row db-bb-row-gap">
                                     <div class="col-sm-4 col-xs-6">
                                         <label class="db-bb-radio-card">
-                                            <input type="radio" name="party_type" value="customer" checked>
+                                            <input type="radio" name="party_type" value="customer" <?= $dbPartyDefaultType === 'customer' ? 'checked' : ''; ?>>
                                             <span>Customer</span>
                                             <span class="db-bb-radio-dot"></span>
                                         </label>
                                     </div>
                                     <div class="col-sm-4 col-xs-6">
                                         <label class="db-bb-radio-card">
-                                            <input type="radio" name="party_type" value="supplier">
+                                            <input type="radio" name="party_type" value="supplier" <?= $dbPartyDefaultType === 'supplier' ? 'checked' : ''; ?>>
                                             <span>Supplier</span>
                                             <span class="db-bb-radio-dot"></span>
                                         </label>
@@ -343,7 +360,11 @@
             </div>
 
             <div class="modal-footer db-bb-modal-footer">
+                <?php if ($dbPartyInline) { ?>
+                <a href="<?= admin_url('clients'); ?>" class="btn btn-default db-bb-btn-cancel">Cancel</a>
+                <?php } else { ?>
                 <button type="button" class="btn btn-default db-bb-btn-cancel" data-dismiss="modal">Cancel</button>
+                <?php } ?>
                 <div class="db-bb-footer-actions">
                     <button type="button" id="db_party_save_and_new_btn" class="btn btn-default db-bb-btn-ghost">Save &amp; New</button>
                     <button type="submit" id="db_party_save_btn" class="btn btn-primary db-bb-btn-primary">Save</button>

@@ -416,6 +416,9 @@
 
     function init_item_js() {
         $("body").on('change', 'select[name="item_select"]', function() {
+            if ($('#pur_invoice-form').length) {
+                return;
+            }
             var itemid = $(this).selectpicker('val');
             if (itemid != '') {
                 add_item_to_preview(itemid);

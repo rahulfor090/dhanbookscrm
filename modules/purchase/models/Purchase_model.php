@@ -6198,6 +6198,7 @@ class Purchase_model extends App_Model
         unset($data['total_money']);
         unset($data['additional_discount']);
         unset($data['tax_value']);
+        unset($data['hsn_sac'], $data['preview_hsn_sac'], $data['preview_discount'], $data['preview_discount_money']);
 
         $order_detail = [];
         if(isset($data['newitems'])){
@@ -6325,6 +6326,9 @@ class Purchase_model extends App_Model
                     $dt_data['tax_name'] = $tax_name;
 
                     $dt_data['quantity'] = ($rqd['quantity'] != ''&& $rqd['quantity'] != null) ? $rqd['quantity'] : 0;
+                    if ($this->db->field_exists('hsn_sac', db_prefix() . 'pur_invoice_details')) {
+                        $dt_data['hsn_sac'] = trim((string) ($rqd['hsn_sac'] ?? ''));
+                    }
 
                     $this->db->insert(db_prefix().'pur_invoice_details', $dt_data);
 
@@ -6379,6 +6383,7 @@ class Purchase_model extends App_Model
         unset($data['total_money']);
         unset($data['additional_discount']);
         unset($data['tax_value']);
+        unset($data['hsn_sac'], $data['preview_hsn_sac'], $data['preview_discount'], $data['preview_discount_money']);
 
         unset($data['isedit']);
 
@@ -6483,6 +6488,9 @@ class Purchase_model extends App_Model
                 $dt_data['tax_name'] = $tax_name;
 
                 $dt_data['quantity'] = ($rqd['quantity'] != ''&& $rqd['quantity'] != null) ? $rqd['quantity'] : 0;
+                if ($this->db->field_exists('hsn_sac', db_prefix() . 'pur_invoice_details')) {
+                    $dt_data['hsn_sac'] = trim((string) ($rqd['hsn_sac'] ?? ''));
+                }
 
                 $this->db->insert(db_prefix().'pur_invoice_details', $dt_data);
                 $new_quote_insert_id = $this->db->insert_id();
@@ -6529,6 +6537,9 @@ class Purchase_model extends App_Model
                 $dt_data['tax_name'] = $tax_name;
 
                 $dt_data['quantity'] = ($rqd['quantity'] != ''&& $rqd['quantity'] != null) ? $rqd['quantity'] : 0;
+                if ($this->db->field_exists('hsn_sac', db_prefix() . 'pur_invoice_details')) {
+                    $dt_data['hsn_sac'] = trim((string) ($rqd['hsn_sac'] ?? ''));
+                }
 
                 $this->db->where('id', $rqd['id']);
                 $this->db->update(db_prefix().'pur_invoice_details', $dt_data);
@@ -10550,10 +10561,16 @@ class Purchase_model extends App_Model
                 $rateCurrencyColumns .= $column . ',';
             }
         }
+        $extraCols = '';
+        foreach (['hsn_sac', 'discount_percent', 'discount_amount', 'barcode', 'tax_inclusive'] as $extCol) {
+            if (in_array($extCol, $columns, true)) {
+                $extraCols .= ', ' . db_prefix() . 'items.' . $extCol;
+            }
+        }
         $this->db->select($rateCurrencyColumns . '' . db_prefix() . 'items.id as itemid,rate,
             t1.taxrate as taxrate,t1.id as taxid,t1.name as taxname,
             t2.taxrate as taxrate_2,t2.id as taxid_2,t2.name as taxname_2,
-            CONCAT(commodity_code,"_",description) as code_description,long_description,group_id,' . db_prefix() . 'items_groups.name as group_name,unit,'.db_prefix().'ware_unit_type.unit_name as unit_name, purchase_price, unit_id, guarantee');
+            CONCAT(commodity_code,"_",description) as code_description,long_description,group_id,' . db_prefix() . 'items_groups.name as group_name,unit,'.db_prefix().'ware_unit_type.unit_name as unit_name, purchase_price, unit_id, guarantee' . $extraCols);
         $this->db->from(db_prefix() . 'items');
         $this->db->join('' . db_prefix() . 'taxes t1', 't1.id = ' . db_prefix() . 'items.tax', 'left');
         $this->db->join('' . db_prefix() . 'taxes t2', 't2.id = ' . db_prefix() . 'items.tax2', 'left');
@@ -12871,7 +12888,7 @@ class Purchase_model extends App_Model
      *
      * @return     string      
      */
-    public function create_purchase_invoice_row_template($name = '', $item_name = '', $item_description = '', $quantity = '', $unit_name = '', $unit_price = '', $taxname = '',  $item_code = '', $unit_id = '', $tax_rate = '', $total_money = '', $discount = '', $discount_money = '', $total = '', $into_money = '', $tax_id = '', $tax_value = '', $item_key = '',$is_edit = false, $currency_rate = 1, $to_currency = '') {
+    public function create_purchase_invoice_row_template($name = '', $item_name = '', $item_description = '', $quantity = '', $unit_name = '', $unit_price = '', $taxname = '',  $item_code = '', $unit_id = '', $tax_rate = '', $total_money = '', $discount = '', $discount_money = '', $total = '', $into_money = '', $tax_id = '', $tax_value = '', $item_key = '',$is_edit = false, $currency_rate = 1, $to_currency = '', $hsn_sac = '') {
         
         $this->load->model('invoice_items_model');
         $row = '';
@@ -12879,6 +12896,7 @@ class Purchase_model extends App_Model
         $name_item_code = 'item_code';
         $name_item_name = 'item_name';
         $name_item_description = 'description';
+        $name_hsn_sac = 'preview_hsn_sac';
         $name_unit_id = 'unit_id';
         $name_unit_name = 'unit_name';
         $name_quantity = 'quantity';
@@ -12892,15 +12910,15 @@ class Purchase_model extends App_Model
         $array_attr = [];
         $array_attr_payment = ['data-payment' => 'invoice'];
         $name_into_money = 'into_money';
-        $name_discount = 'discount';
-        $name_discount_money = 'discount_money';
+        $name_discount = 'preview_discount';
+        $name_discount_money = 'preview_discount_money';
         $name_total_money = 'total_money';
 
         $array_available_quantity_attr = [ 'min' => '0.0', 'step' => 'any', 'readonly' => true];
         $array_qty_attr = [ 'min' => '0.0', 'step' => 'any'];
         $array_rate_attr = [ 'min' => '0.0', 'step' => 'any'];
-        $array_discount_attr = [ 'min' => '0.0', 'step' => 'any'];
-        $array_discount_money_attr = [ 'min' => '0.0', 'step' => 'any'];
+        $array_discount_attr = [ 'min' => '0.0', 'max' => '100', 'step' => 'any', 'placeholder' => '%'];
+        $array_discount_money_attr = [ 'min' => '0.0', 'step' => 'any', 'placeholder' => '0.00'];
         $str_rate_attr = 'min="0.0" step="any"';
 
         $array_subtotal_attr = ['readonly' => true];
@@ -12908,10 +12926,11 @@ class Purchase_model extends App_Model
 
         if ($name == '') {
             $row .= '<tr class="main">
-                  <td></td>';
+                  <td align="center" class="text-muted"><span class="db-main-plus">+</span></td>';
             $vehicles = [];
             $array_attr = ['placeholder' => _l('unit_price')];
-         
+            $array_rate_attr = ['min' => '0.0', 'step' => 'any', 'placeholder' => 'Price'];
+
             $manual             = true;
             $invoice_item_taxes = '';
             $amount = '';
@@ -12919,12 +12938,13 @@ class Purchase_model extends App_Model
 
         } else {
             $row .= '<tr class="sortable item">
-                    <td class="dragger"><input type="hidden" class="order" name="' . $name . '[order]"><input type="hidden" class="ids" name="' . $name . '[id]" value="' . $item_key . '"></td>';
+                    <td class="dragger text-center"><span class="db-row-num">' . (is_numeric($item_key) ? (int) $item_key : '') . '</span><input type="hidden" class="order" name="' . $name . '[order]"><input type="hidden" class="ids" name="' . $name . '[id]" value="' . $item_key . '"></td>';
             $name_item_code = $name . '[item_code]';
             $name_item_name = $name . '[item_name]';
             $name_item_description = $name . '[item_description]';
+            $name_hsn_sac = $name . '[hsn_sac]';
             $name_unit_id = $name . '[unit_id]';
-            $name_unit_name = '[unit_name]';
+            $name_unit_name = $name . '[unit_name]';
             $name_quantity = $name . '[quantity]';
             $name_unit_price = $name . '[unit_price]';
             $name_tax_id_select = $name . '[tax_select][]';
@@ -12937,16 +12957,11 @@ class Purchase_model extends App_Model
             $name_discount_money = $name .'[discount_money]';
             $name_total_money = $name . '[total_money]';
             $name_tax_value = $name. '[tax_value]';
-      
-           
-            $array_qty_attr = ['onblur' => 'pur_calculate_total();', 'onchange' => 'pur_calculate_total();', 'min' => '0.0' , 'step' => 'any',  'data-quantity' => (float)$quantity];
-            
 
-            $array_rate_attr = ['onblur' => 'pur_calculate_total();', 'onchange' => 'pur_calculate_total();', 'min' => '0.0' , 'step' => 'any', 'data-amount' => 'invoice', 'placeholder' => _l('rate')];
-            $array_discount_attr = ['onblur' => 'pur_calculate_total();', 'onchange' => 'pur_calculate_total();', 'min' => '0.0' , 'step' => 'any', 'data-amount' => 'invoice', 'placeholder' => _l('discount')];
-
-            $array_discount_money_attr = ['onblur' => 'pur_calculate_total(1);', 'onchange' => 'pur_calculate_total(1);', 'min' => '0.0' , 'step' => 'any', 'data-amount' => 'invoice', 'placeholder' => _l('discount')];
-
+            $array_qty_attr = ['onblur' => 'pur_calculate_total();', 'onchange' => 'pur_calculate_total();', 'oninput' => 'pur_calculate_total();', 'min' => '0.0' , 'step' => 'any',  'data-quantity' => (float)$quantity];
+            $array_rate_attr = ['onblur' => 'pur_calculate_total();', 'onchange' => 'pur_calculate_total();', 'oninput' => 'pur_calculate_total();', 'min' => '0.0' , 'step' => 'any', 'data-amount' => 'invoice', 'placeholder' => _l('rate')];
+            $array_discount_attr = ['onblur' => 'pur_calculate_total();', 'onchange' => 'pur_calculate_total();', 'oninput' => 'pur_calculate_total();', 'min' => '0.0' , 'max' => '100', 'step' => 'any', 'data-amount' => 'invoice', 'placeholder' => '%'];
+            $array_discount_money_attr = ['onblur' => 'pur_calculate_total(1);', 'onchange' => 'pur_calculate_total(1);', 'min' => '0.0' , 'step' => 'any', 'data-amount' => 'invoice', 'placeholder' => '0.00'];
 
             $manual             = false;
 
@@ -12976,57 +12991,67 @@ class Purchase_model extends App_Model
 
             $sub_total = (float)$unit_price * (float)$quantity;
             $amount = app_format_number($amount);
-
         }
- 
 
-        $row .= '<td class="">' . render_textarea($name_item_name, '', $item_name, ['rows' => 2, 'placeholder' => _l('pur_item_name')] ) . '</td>';
+        // Col 2: ITEMS
+        $row .= '<td class="bold description">' . render_textarea($name_item_name, '', $item_name, ['rows' => 2, 'placeholder' => 'Enter or select item name'] ) . '</td>';
 
-        $row .= '<td class="">' . render_textarea($name_item_description, '', $item_description, ['rows' => 2, 'placeholder' => _l('item_description')] ) . '</td>';
+        // Col 3: HSN/SAC (plus hidden item_description for DB compatibility)
+        $row .= '<td class="hsn-col">' . render_input($name_hsn_sac, '', $hsn_sac, 'text', ['placeholder' => 'HSN/SAC'], [], 'no-margin', 'db-hsn-input')
+            . '<input type="hidden" name="' . $name_item_description . '" value="' . html_escape(strip_tags((string) $item_description)) . '"></td>';
 
-        $row .= '<td class="rate">' . render_input($name_unit_price, '', $unit_price, 'number', $array_rate_attr, [], 'no-margin', $text_right_class);
-        if( $unit_price != ''){
-            $original_price = ($currency_rate > 0) ? round( ($unit_price/$currency_rate), 2) : 0;
-            $base_currency = get_base_currency();
-            if($to_currency != 0 && $to_currency != $base_currency->id){
-                $row .= render_input('original_price', '',app_format_money($original_price, $base_currency), 'text', ['data-toggle' => 'tooltip', 'data-placement' => 'top', 'title' => _l('original_price'), 'disabled' => true], [], 'no-margin', 'input-transparent text-right pur_input_none');
-            }
-
-            $row .= '<input class="hide" name="og_price" disabled="true" value="'.$original_price.'">';
-        }
-       
-        $row .= '<td class="quantities">' . 
-        render_input($name_quantity, '', $quantity, 'number', $array_qty_attr, [], 'no-margin', $text_right_class) . 
-        render_input($name_unit_name, '', $unit_name, 'text', ['placeholder' => _l('unit'), 'readonly' => true], [], 'no-margin', 'input-transparent text-right pur_input_none').
+        // Col 4: QTY + Unit
+        $row .= '<td class="quantities">' .
+        render_input($name_quantity, '', $quantity === '' ? ($name === '' ? 1 : '') : $quantity, 'number', $array_qty_attr, [], 'no-margin', $text_right_class) .
+        render_input($name_unit_name, '', $unit_name, 'text', ['placeholder' => _l('unit'), 'readonly' => true], [], 'no-margin', 'input-transparent text-right pur_input_none') .
         '</td>';
-        
-        $row .= '<td class="taxrate">' . $this->get_taxes_dropdown_template($name_tax_id_select, $invoice_item_taxes, 'invoice', $item_key, true, $manual) . '</td>';
 
-        $row .= '<td class="tax_value">' . render_input($name_tax_value, '', $tax_value, 'number', $array_subtotal_attr, [], '', $text_right_class) . '</td>';
+        // Col 5: PRICE/ITEM
+        $row .= '<td class="rate">' . render_input($name_unit_price, '', $unit_price, 'number', $array_rate_attr, [], 'no-margin', $text_right_class);
+        if ($unit_price != '') {
+            $original_price = ($currency_rate > 0) ? round(($unit_price / $currency_rate), 2) : 0;
+            $base_currency = get_base_currency();
+            if ($to_currency != 0 && $to_currency != $base_currency->id) {
+                $row .= render_input('original_price', '', app_format_money($original_price, $base_currency), 'text', ['data-toggle' => 'tooltip', 'data-placement' => 'top', 'title' => _l('original_price'), 'disabled' => true], [], 'no-margin', 'input-transparent text-right pur_input_none');
+            }
+            $row .= '<input class="hide" name="og_price" disabled="true" value="' . $original_price . '">';
+        }
+        $row .= '</td>';
 
-        $row .= '<td class="_total" align="right">' . $total . '</td>';
-
-        if($discount_money > 0){
+        // Col 6: DISCOUNT (% + flat amount stacked in BillBook layout)
+        if ($discount_money > 0 && $discount == '') {
             $discount = '';
         }
+        $row .= '<td class="discount discount-col"><div class="db-line-disc-box">'
+            . '<div class="input-group input-group-sm">'
+            . '<input type="number" name="' . $name_discount . '" value="' . html_escape((string) $discount) . '" class="form-control db-pur-disc-pct"' . ($name !== '' ? ' onblur="pur_calculate_total();" onchange="pur_calculate_total();" oninput="pur_calculate_total();"' : '') . ' min="0" max="100" step="any" placeholder="%">'
+            . '<span class="input-group-addon">%</span>'
+            . '</div>'
+            . '<div class="discount_money mtop5">'
+            . '<input type="number" name="' . $name_discount_money . '" value="' . html_escape((string) $discount_money) . '" class="form-control input-sm text-right db-pur-disc-money item_discount_money"' . ($name !== '' ? ' onblur="pur_calculate_total(1);" onchange="pur_calculate_total(1);"' : '') . ' min="0" step="any" placeholder="0.00">'
+            . '</div>'
+            . '</div></td>';
 
-        $row .= '<td class="discount">' . render_input($name_discount, '', $discount, 'number', $array_discount_attr, [], '', $text_right_class) . '</td>';
-        $row .= '<td class="discount_money" align="right">' . render_input($name_discount_money, '', $discount_money, 'number', $array_discount_money_attr, [], '', $text_right_class.' item_discount_money') . '</td>';
-        $row .= '<td class="label_total_after_discount" align="right">' . app_format_number($total_money) . '</td>';
+        // Col 7: TAX (GST) + tax value readout below
+        $row .= '<td class="taxrate">' . $this->get_taxes_dropdown_template($name_tax_id_select, $invoice_item_taxes, 'invoice', $item_key, true, $manual)
+            . '<div class="tax_value mtop5"><input type="number" name="' . $name_tax_value . '" value="' . html_escape((string) $tax_value) . '" class="form-control input-sm text-right" readonly placeholder="0.00"></div></td>';
 
+        // Col 8: AMOUNT + hidden calculation inputs
+        $displayAmt = ($name == '') ? '0.00' : app_format_number((float) $total_money);
+        $row .= '<td class="amount label_total_after_discount" align="right">' . $displayAmt . '</td>';
+
+        $row .= '<td class="hide _total" align="right">' . $total . '</td>';
         $row .= '<td class="hide commodity_code">' . render_input($name_item_code, '', $item_code, 'text', ['placeholder' => _l('commodity_code')]) . '</td>';
         $row .= '<td class="hide unit_id">' . render_input($name_unit_id, '', $unit_id, 'text', ['placeholder' => _l('unit_id')]) . '</td>';
-
         $row .= '<td class="hide _total_after_tax">' . render_input($name_total, '', $total, 'number', []) . '</td>';
-
-        //$row .= '<td class="hide discount_money">' . render_input($name_discount_money, '', $discount_money, 'number', []) . '</td>';
         $row .= '<td class="hide total_after_discount">' . render_input($name_total_money, '', $total_money, 'number', []) . '</td>';
         $row .= '<td class="hide _into_money">' . render_input($name_into_money, '', $into_money, 'number', []) . '</td>';
 
+        // Col 9: Action
         if ($name == '') {
-            $row .= '<td><button type="button" onclick="pur_add_item_to_table(\'undefined\',\'undefined\'); return false;" class="btn pull-right btn-info"><i class="fa fa-check"></i></button></td>';
+            $row .= '<td align="center"><button type="button" onclick="pur_add_item_to_table(\'undefined\',\'undefined\'); return false;" class="btn btn-primary btn-sm" title="Add line item"><i class="fa fa-check"></i></button></td>';
         } else {
-            $row .= '<td><a href="#" class="btn btn-danger pull-right" onclick="pur_delete_item(this,' . $item_key . ',\'.invoice-item\'); return false;"><i class="fa fa-trash"></i></a></td>';
+            $row .= '<td align="center"><a href="#" class="btn btn-danger btn-xs" onclick="pur_delete_item(this,' . $item_key . ',\'.invoice-item\'); return false;"><i class="fa fa-trash"></i></a></td>';
         }
         $row .= '</tr>';
         return $row;

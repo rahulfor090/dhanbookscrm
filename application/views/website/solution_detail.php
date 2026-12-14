@@ -4,7 +4,7 @@
     <div class="db-container">
         <div class="db-breadcrumb">
             <a href="<?= site_url(); ?>">Home</a> <span>/</span>
-            <a href="<?= site_url('solutions'); ?>">Solutions</a> <span>/</span>
+            <a href="<?= site_url(!empty($is_industry) ? 'industries' : 'solutions'); ?>"><?= !empty($is_industry) ? 'Industries' : 'Solutions'; ?></a> <span>/</span>
             <span><?= e($solution['title']); ?></span>
         </div>
         <div style="display:flex; align-items:center; gap:16px; margin-bottom:12px;">
@@ -68,9 +68,15 @@
                 <div class="db-card">
                     <h3 style="margin:0 0 12px; font-size:1.05rem;">More in <?= e($solution['category']); ?></h3>
                     <div style="display:flex; flex-direction:column; gap:10px;">
-                        <?php foreach ($solutions_by_category[$solution['category']] ?? [] as $sibling) {
-                            if ($sibling['slug'] === $solution['slug']) continue; ?>
-                        <a href="<?= site_url('solutions/' . $sibling['slug']); ?>" class="db-dd-link" style="border:1px solid #F1F5F9;">
+                        <?php
+                            $siblingList = !empty($is_industry)
+                                ? array_slice($industries_by_category[$solution['category']] ?? [], 0, 5)
+                                : ($solutions_by_category[$solution['category']] ?? []);
+                            foreach ($siblingList as $sibling) {
+                                if ($sibling['slug'] === $solution['slug']) continue;
+                                $sibUrl = site_url((!empty($is_industry) ? 'industries/' : 'solutions/') . $sibling['slug']);
+                        ?>
+                        <a href="<?= $sibUrl; ?>" class="db-dd-link" style="border:1px solid #F1F5F9;">
                             <span class="db-dd-icon"><i class="<?= e($sibling['icon']); ?>"></i></span>
                             <span>
                                 <span class="db-dd-title" style="display:block;"><?= e($sibling['title']); ?></span>
@@ -78,8 +84,8 @@
                             </span>
                         </a>
                         <?php } ?>
-                        <a href="<?= site_url('solutions'); ?>" style="font-weight:700; font-size:0.88rem; color:#0B3558; margin-top:4px;">
-                            &larr; Back to All Solutions
+                        <a href="<?= site_url(!empty($is_industry) ? 'industries' : 'solutions'); ?>" style="font-weight:700; font-size:0.88rem; color:#0B3558; margin-top:4px;">
+                            &larr; Back to All <?= !empty($is_industry) ? 'Industries' : 'Solutions'; ?>
                         </a>
                     </div>
                 </div>

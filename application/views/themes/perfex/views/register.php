@@ -28,6 +28,15 @@
     </div>
 
     <?= form_open('authentication/register', ['id' => 'register-form']); ?>
+    <style>
+        #register-form .register-country-group.col-md-6,
+        #register-form .register-state-group.col-md-6 {
+            width: 100%;
+            float: none;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+    </style>
     <div class="panel_s db-portal-card">
         <div class="panel-body">
             <div class="row">
@@ -69,39 +78,6 @@
                             value="<?= set_value($fields['email']); ?>">
                         <?= form_error($fields['email']); ?>
                     </div>
-                    <div class="form-group register-contact-phone-group">
-                        <label class="control-label" for="contact_phonenumber">
-                            <?php if ($requiredFields['contact']['contact_contact_phonenumber']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('clients_phone'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="contact_phonenumber" id="contact_phonenumber"
-                            value="<?= set_value('contact_phonenumber'); ?>">
-                        <?= form_error('contact_phonenumber'); ?>
-                    </div>
-                    <div class="form-group register-website-group">
-                        <label class="control-label" for="website">
-                            <?php if ($requiredFields['contact']['contact_website']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('client_website'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="website" id="website"
-                            value="<?= set_value('website'); ?>">
-                        <?= form_error('website'); ?>
-                    </div>
-                    <div class="form-group register-position-group">
-                        <label class="control-label" for="title">
-                            <?php if ($requiredFields['contact']['contact_title']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('contact_position'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="title" id="title"
-                            value="<?= set_value('title'); ?>">
-                        <?= form_error('title'); ?>
-                    </div>
                     <div class="form-group register-password-group">
                         <label class="control-label" for="password"><span class="text-danger">*</span>
                             <?= _l('clients_register_password'); ?></label>
@@ -136,30 +112,6 @@
                             value="<?= set_value($fields['company']); ?>">
                         <?= form_error($fields['company']); ?>
                     </div>
-                    <?php if (get_option('company_requires_vat_number_field') == 1) { ?>
-                    <div class="form-group register-vat-group">
-                        <label class="control-label" for="vat">
-                            <?php if ($requiredFields['company']['company_vat']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('clients_vat'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="vat" id="vat"
-                            value="<?= set_value('vat'); ?>">
-                        <?= form_error('vat'); ?>
-                    </div>
-                    <?php } ?>
-                    <div class="form-group register-company-phone-group">
-                        <label class="control-label" for="phonenumber">
-                            <?php if ($requiredFields['company']['company_phonenumber']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('clients_phone'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="phonenumber" id="phonenumber"
-                            value="<?= set_value('phonenumber'); ?>">
-                        <?= form_error('phonenumber'); ?>
-                    </div>
                     <div class="form-group register-country-group">
                         <label class="control-label" for="country">
                             <?php if ($requiredFields['company']['company_country']['is_required']) { ?>
@@ -182,17 +134,6 @@
                         </select>
                         <?= form_error('country'); ?>
                     </div>
-                    <div class="form-group register-city-group">
-                        <label class="control-label" for="city">
-                            <?php if ($requiredFields['company']['company_city']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('clients_city'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="city" id="city"
-                            value="<?= set_value('city'); ?>">
-                        <?= form_error('city'); ?>
-                    </div>
                     <div class="form-group register-address-group">
                         <label class="control-label" for="address">
                             <?php if ($requiredFields['company']['company_address']['is_required']) { ?>
@@ -203,17 +144,6 @@
                         <input type="text" class="form-control" name="address" id="address"
                             value="<?= set_value('address'); ?>">
                         <?= form_error('address'); ?>
-                    </div>
-                    <div class="form-group register-zip-group">
-                        <label class="control-label" for="zip">
-                            <?php if ($requiredFields['company']['company_zip']['is_required']) { ?>
-                            <span class="text-danger">*</span>
-                            <?php } ?>
-                            <?= _l('clients_zip'); ?>
-                        </label>
-                        <input type="text" class="form-control" name="zip" id="zip"
-                            value="<?= set_value('zip'); ?>">
-                        <?= form_error('zip'); ?>
                     </div>
                     <div class="form-group register-state-group">
                         <label class="control-label" for="state">

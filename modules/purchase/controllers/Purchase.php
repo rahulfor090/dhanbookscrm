@@ -1204,7 +1204,7 @@ class purchase extends AdminController
             }
         }
 
-        $list_item = $this->purchase_model->create_purchase_order_row_template();
+        $list_item = $this->purchase_model->create_purchase_invoice_row_template();
 
         $currency_rate = 1;
         $to_currency = $base_currency->id;
@@ -1273,7 +1273,7 @@ class purchase extends AdminController
         }
 
         $base_currency = $this->currencies_model->get_base_currency();
-        $list_item = $this->purchase_model->create_purchase_order_row_template();
+        $list_item = $this->purchase_model->create_purchase_invoice_row_template();
 
         $currency_rate = 1;
         $to_currency = $base_currency->id;
@@ -4761,6 +4761,9 @@ class purchase extends AdminController
             $data['pur_orders'] = $this->purchase_model->get_pur_order_approved();
             $data['pur_invoice'] = $this->purchase_model->get_pur_invoice($id);
             $data['pur_invoice_detail'] = $this->purchase_model->get_pur_invoice_detail($id);
+            if (!empty($data['pur_invoice']->vendor)) {
+                $data['selected_vendor'] = $this->purchase_model->get_vendor($data['pur_invoice']->vendor);
+            }
 
             $currency_rate = 1;
             if($data['pur_invoice']->currency != 0 && $data['pur_invoice']->currency_rate != null){
@@ -4784,7 +4787,15 @@ class purchase extends AdminController
                         $item_name = pur_get_item_variatiom($inv_detail['item_code']);
                     }
 
-                    $pur_invoice_row_template .= $this->purchase_model->create_purchase_invoice_row_template('items[' . $index_order . ']',  $item_name, $inv_detail['description'], $inv_detail['quantity'], $unit_name, $inv_detail['unit_price'], $taxname, $inv_detail['item_code'], $inv_detail['unit_id'], $inv_detail['tax_rate'],  $inv_detail['total_money'], $inv_detail['discount_percent'], $inv_detail['discount_money'], $inv_detail['total'], $inv_detail['into_money'], $inv_detail['tax'], $inv_detail['tax_value'], $inv_detail['id'], true, $currency_rate, $to_currency);
+                    $hsn_val = $inv_detail['hsn_sac'] ?? '';
+                    if ($hsn_val === '' && !empty($inv_detail['item_code']) && $this->db->field_exists('hsn_sac', db_prefix() . 'items')) {
+                        $itemRow = $this->db->select('hsn_sac')->where('id', (int) $inv_detail['item_code'])->get(db_prefix() . 'items')->row();
+                        if ($itemRow) {
+                            $hsn_val = (string) ($itemRow->hsn_sac ?? '');
+                        }
+                    }
+
+                    $pur_invoice_row_template .= $this->purchase_model->create_purchase_invoice_row_template('items[' . $index_order . ']',  $item_name, $inv_detail['description'], $inv_detail['quantity'], $unit_name, $inv_detail['unit_price'], $taxname, $inv_detail['item_code'], $inv_detail['unit_id'], $inv_detail['tax_rate'],  $inv_detail['total_money'], $inv_detail['discount_percent'], $inv_detail['discount_money'], $inv_detail['total'], $inv_detail['into_money'], $inv_detail['tax'], $inv_detail['tax_value'], $inv_detail['id'], true, $currency_rate, $to_currency, $hsn_val);
                 }
             }else{
                 $item_name = $data['pur_invoice']->invoice_number;
@@ -4817,6 +4828,15 @@ class purchase extends AdminController
             $data['items']     = [];
             $data['ajaxItems'] = true;
         }
+
+        $this->load->model('invoice_items_model');
+        $this->load->model('dhanbooks_billbook_model');
+        $data['items_groups']      = $this->invoice_items_model->get_groups();
+        $data['countries']         = get_all_countries();
+        $rawVendorCats             = $this->purchase_model->get_vendor_category() ?: [];
+        $data['vendor_categories'] = array_map(function ($vc) {
+            return ['id' => $vc['id'], 'name' => $vc['category_name']];
+        }, $rawVendorCats);
 
         $this->load->view('invoices/pur_invoice',$data);
     }
@@ -4854,12 +4874,187 @@ class purchase extends AdminController
             }
         }
 
+        $vendorObj = $this->purchase_model->get_vendor($vendor);
+        $vendorInfo = null;
+        if ($vendorObj) {
+            $vendorInfo = [
+                'company'          => $vendorObj->company ?? '',
+                'vat'              => $vendorObj->vat ?? '',
+                'phonenumber'      => $vendorObj->phonenumber ?? '',
+                'billing_street'   => $vendorObj->billing_street ?? ($vendorObj->address ?? ''),
+                'billing_city'     => $vendorObj->billing_city ?? ($vendorObj->city ?? ''),
+                'billing_state'    => $vendorObj->billing_state ?? ($vendorObj->state ?? ''),
+                'billing_zip'      => $vendorObj->billing_zip ?? ($vendorObj->zip ?? ''),
+                'billing_country'  => get_country_short_name($vendorObj->billing_country ?? ($vendorObj->country ?? 0)),
+                'shipping_street'  => $vendorObj->shipping_street ?? '',
+                'shipping_city'    => $vendorObj->shipping_city ?? '',
+                'shipping_state'   => $vendorObj->shipping_state ?? '',
+                'shipping_zip'     => $vendorObj->shipping_zip ?? '',
+                'shipping_country' => get_country_short_name($vendorObj->shipping_country ?? 0),
+            ];
+        }
+
         echo json_encode([
             'type' => get_purchase_option('create_invoice_by'),
             'html' => $option_ct,
             'po_html' => $option_po,
             'option_html' => $option_html,
             'currency_id' => $currency_id,
+            'vendor_info' => $vendorInfo,
+        ]);
+    }
+
+    /**
+     * AJAX: Create a BillBook-style Vendor/Supplier directly from Purchase Invoice page.
+     *
+     * @return void
+     */
+    public function quick_create_vendor()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!has_permission('purchase_vendors', '', 'create') && !is_admin()) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => _l('access_denied')]);
+            return;
+        }
+        if (strtoupper($this->input->method()) !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Invalid request method.']);
+            return;
+        }
+
+        $post          = $this->input->post();
+        $company       = trim((string) ($post['company'] ?? ''));
+        $mobile        = trim((string) ($post['phonenumber'] ?? $post['mobile_number'] ?? ''));
+        $gstin         = strtoupper(trim((string) ($post['vat'] ?? $post['gstin'] ?? '')));
+        $email         = trim((string) ($post['email'] ?? ''));
+        $billingStreet = trim((string) ($post['billing_street'] ?? ''));
+        $billingCity   = trim((string) ($post['billing_city'] ?? ''));
+        $billingState  = trim((string) ($post['billing_state'] ?? ''));
+        $billingZip    = trim((string) ($post['billing_zip'] ?? ''));
+        $billingCtry   = (int) ($post['billing_country'] ?? 0);
+
+        if ($company === '') {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Vendor / Party Name is required.']);
+            return;
+        }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Please enter a valid email address.']);
+            return;
+        }
+
+        $categories = [];
+        if (!empty($post['groups_in'])) {
+            $categories = is_array($post['groups_in']) ? array_filter(array_map('intval', $post['groups_in'])) : [(int) $post['groups_in']];
+        }
+        $newCat = trim((string) ($post['new_category_name'] ?? ''));
+        if ($newCat !== '' && empty($categories) && $this->db->table_exists(db_prefix() . 'pur_vendor_cate')) {
+            $existingCat = $this->db->where('category_name', $newCat)->get(db_prefix() . 'pur_vendor_cate')->row();
+            if ($existingCat) {
+                $categories[] = (int) $existingCat->id;
+            } else {
+                $this->db->insert(db_prefix() . 'pur_vendor_cate', ['category_name' => $newCat]);
+                $catId = (int) $this->db->insert_id();
+                if ($catId > 0) {
+                    $categories[] = $catId;
+                }
+            }
+        }
+
+        $sameAsBilling = !empty($post['same_as_billing']);
+        $shipStreet    = $sameAsBilling ? $billingStreet : trim((string) ($post['shipping_street'] ?? ''));
+        $shipCity      = $sameAsBilling ? $billingCity : trim((string) ($post['shipping_city'] ?? ''));
+        $shipState     = $sameAsBilling ? $billingState : trim((string) ($post['shipping_state'] ?? ''));
+        $shipZip       = $sameAsBilling ? $billingZip : trim((string) ($post['shipping_zip'] ?? ''));
+        $shipCountry   = $sameAsBilling ? $billingCtry : (int) ($post['shipping_country'] ?? 0);
+
+        $vendorCols = array_flip($this->db->list_fields(db_prefix() . 'pur_vendor'));
+        $rawFields  = [
+            'company'          => $company,
+            'phonenumber'      => $mobile,
+            'vat'              => $gstin,
+            'address'          => $billingStreet,
+            'city'             => $billingCity,
+            'state'            => $billingState,
+            'zip'              => $billingZip,
+            'country'          => $billingCtry,
+            'billing_street'   => $billingStreet,
+            'billing_city'     => $billingCity,
+            'billing_state'    => $billingState,
+            'billing_zip'      => $billingZip,
+            'billing_country'  => $billingCtry,
+            'shipping_street'  => $shipStreet,
+            'shipping_city'    => $shipCity,
+            'shipping_state'   => $shipState,
+            'shipping_zip'     => $shipZip,
+            'shipping_country' => $shipCountry,
+            'balance'          => (float) ($post['opening_balance'] ?? 0),
+        ];
+
+        $vendorPayload = [];
+        foreach ($rawFields as $k => $v) {
+            if (isset($vendorCols[$k])) {
+                $vendorPayload[$k] = $v;
+            }
+        }
+        if (!empty($categories) && isset($vendorCols['category'])) {
+            $vendorPayload['category'] = $categories;
+        }
+        if (isset($vendorCols['bank_detail'])) {
+            $bankSummary = array_filter([
+                trim((string) ($post['bank_name'] ?? '')),
+                trim((string) ($post['bank_account_number'] ?? '')),
+                strtoupper(trim((string) ($post['bank_ifsc'] ?? ''))),
+                trim((string) ($post['upi_id'] ?? '')),
+            ]);
+            if (!empty($bankSummary)) {
+                $vendorPayload['bank_detail'] = implode(' | ', $bankSummary);
+            }
+        }
+        $vendorPayload['donotsendwelcomeemail'] = true;
+
+        $contactName  = trim((string) ($post['contact_person_name'] ?? ''));
+        $contactPhone = trim((string) ($post['contact_person_phone'] ?? ''));
+        $contactEmail = trim((string) ($post['contact_person_email'] ?? ''));
+        $primaryEmail = $contactEmail !== '' ? $contactEmail : $email;
+        $withContact  = false;
+        if ($primaryEmail !== '' && filter_var($primaryEmail, FILTER_VALIDATE_EMAIL)) {
+            $nameParts = preg_split('/\s+/', $contactName !== '' ? $contactName : $company, 2);
+            $vendorPayload['firstname']  = $nameParts[0] ?? $company;
+            $vendorPayload['lastname']   = $nameParts[1] ?? '';
+            $vendorPayload['email']      = $primaryEmail;
+            if ($contactPhone !== '') {
+                $vendorPayload['contact_phonenumber'] = $contactPhone;
+            }
+            $vendorPayload['password']   = bin2hex(random_bytes(8));
+            $vendorPayload['is_primary'] = 1;
+            $withContact = true;
+        }
+
+        $vendorId = $this->purchase_model->add_vendor($vendorPayload, null, $withContact);
+        if (!$vendorId) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Could not create vendor record.']);
+            return;
+        }
+
+        if (!has_permission('purchase_vendors', '', 'view')) {
+            $this->purchase_model->assign_vendor_admins(['customer_admins' => [get_staff_user_id()]], $vendorId);
+        }
+
+        $created = $this->purchase_model->get_vendor($vendorId);
+        $vCode   = $created && !empty($created->vendor_code) ? ($created->vendor_code . ' ') : '';
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Vendor saved and selected.',
+            'vendor'  => [
+                'id'    => (int) $vendorId,
+                'name'  => $company,
+                'label' => trim($vCode . $company),
+            ],
         ]);
     }
 
@@ -4938,7 +5133,7 @@ class purchase extends AdminController
         $pur_order = $this->purchase_model->get_pur_order($ct);
         $pur_order_detail = $this->purchase_model->get_pur_order_detail($ct);
         
-        $list_item = $this->purchase_model->create_purchase_order_row_template();
+        $list_item = $this->purchase_model->create_purchase_invoice_row_template();
         $discount_percent = 0;
 
         $base_currency = get_base_currency();
@@ -6447,7 +6642,7 @@ class purchase extends AdminController
         $inv = $this->invoices_model->get($invoice);
         $base_currency = $this->currencies_model->get_base_currency();
 
-        $list_item = $this->purchase_model->create_purchase_order_row_template();
+        $list_item = $this->purchase_model->create_purchase_invoice_row_template();
 
         $currency_rate = 1;
         $to_currency = $base_currency->id;
@@ -8350,8 +8545,9 @@ class purchase extends AdminController
         $item_key = $this->input->post('item_key');
         $currency_rate = $this->input->post('currency_rate');
         $to_currency = $this->input->post('to_currency');
+        $hsn_sac = $this->input->post('hsn_sac') ?? '';
 
-        echo $this->purchase_model->create_purchase_invoice_row_template($name, $item_name, $item_description, $quantity, $unit_name, $unit_price, $taxname, $item_code, $unit_id, $tax_rate, '', $discount, '', '', '', '', '', $item_key, false, $currency_rate, $to_currency );
+        echo $this->purchase_model->create_purchase_invoice_row_template($name, $item_name, $item_description, $quantity, $unit_name, $unit_price, $taxname, $item_code, $unit_id, $tax_rate, '', $discount, '', '', '', '', '', $item_key, false, $currency_rate, $to_currency, $hsn_sac);
     }
 
     /**

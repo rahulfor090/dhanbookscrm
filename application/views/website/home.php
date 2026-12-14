@@ -397,8 +397,11 @@
             <div class="db-copy">
                 <h2 id="db-partner-title">Ready to earn with<br>DhanBooks? Become<br>a partner today.</h2>
                 <div class="db-links">
-                    <a href="https://wa.me/919076690716?text=Hello%20DhanBooks%2C%20I%20would%20like%20to%20join%20the%20Channel%20Partner%20Program.%20Please%20share%20the%20application%20process." target="_blank" rel="noopener">
+                    <a href="<?= site_url('channel-partner'); ?>">
                         <span aria-hidden="true">&#8594;</span>Join the Channel Partner Program
+                    </a>
+                    <a href="<?= site_url('partner/become-a-partner#become-a-partner'); ?>">
+                        Become a Partner
                     </a>
                     <a href="https://wa.me/919076690716?text=Hello%20DhanBooks%2C%20I%20would%20like%20to%20schedule%20a%20call%20with%20CA%20Dhananjay%20Ojha%20about%20a%20partnership.%20Please%20share%20available%20times." target="_blank" rel="noopener">
                         Request a Call with the Founder

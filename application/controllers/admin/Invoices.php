@@ -1021,6 +1021,10 @@ class Invoices extends AdminController
             return;
         }
 
+        if (staff_cant('view', 'customers')) {
+            $this->clients_model->assign_admins(['customer_admins' => [get_staff_user_id()]], $clientId);
+        }
+
         $this->dhanbooks_billbook_model->save_party_details((int) $clientId, [
             'party_type'           => $post['party_type'] ?? 'customer',
             'mobile_number'        => $mobile,

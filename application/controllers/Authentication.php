@@ -100,8 +100,21 @@ class Authentication extends ClientsController
 
         $emailRules = 'trim|is_unique[' . db_prefix() . 'contacts.email]|valid_email';
 
+        $hiddenRegistrationFields = [
+            'contact_contact_phonenumber',
+            'contact_website',
+            'contact_title',
+            'company_vat',
+            'company_phonenumber',
+            'company_city',
+            'company_zip',
+        ];
+
         foreach(['contact', 'company'] as $fieldsKey) {
             foreach($requiredFields[$fieldsKey] as $key => $field) {
+                if (in_array($key, $hiddenRegistrationFields, true)) {
+                    continue;
+                }
                 $formKey = strafter($key, '_');
 
                 if(isset($fields[$formKey])) {
@@ -179,11 +192,16 @@ class Authentication extends ClientsController
 
                     if ($customerCountry) {
                         $callingCode = '+' . ltrim($customerCountry->calling_code, '+');
+                        $rawContactPhone = trim((string) ($data['contact_phonenumber'] ?? ''));
 
-                        if (startsWith($data['contact_phonenumber'], $customerCountry->calling_code)) { // with calling code but without the + prefix
-                            $data['contact_phonenumber'] = '+' . $data['contact_phonenumber'];
-                        } elseif (!startsWith($data['contact_phonenumber'], $callingCode)) {
-                            $data['contact_phonenumber'] = $callingCode . $data['contact_phonenumber'];
+                        if ($rawContactPhone !== '') {
+                            if (startsWith($rawContactPhone, $customerCountry->calling_code)) { // with calling code but without the + prefix
+                                $data['contact_phonenumber'] = '+' . $rawContactPhone;
+                            } elseif (!startsWith($rawContactPhone, $callingCode)) {
+                                $data['contact_phonenumber'] = $callingCode . $rawContactPhone;
+                            }
+                        } else {
+                            $data['contact_phonenumber'] = '';
                         }
                     }
                 }

@@ -66,6 +66,49 @@ class Website_content_model extends App_Model
             ) ENGINE=InnoDB DEFAULT CHARSET={$charset};");
         }
 
+        $partner_table = db_prefix() . 'dhanbooks_partner_applications';
+        if (!$this->db->table_exists($partner_table)) {
+            $this->db->query("CREATE TABLE `{$partner_table}` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `application_code` varchar(40) NOT NULL,
+                `partner_type` varchar(60) NOT NULL DEFAULT 'channel',
+                `full_name` varchar(180) NOT NULL,
+                `email` varchar(180) NOT NULL,
+                `mobile` varchar(40) NOT NULL,
+                `company_name` varchar(180) NULL,
+                `city` varchar(120) NULL,
+                `expected_clients` varchar(60) NULL,
+                `notes` text NULL,
+                `status` varchar(32) NOT NULL DEFAULT 'pending',
+                `ip_address` varchar(45) NULL,
+                `created_at` datetime NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_app_code` (`application_code`),
+                KEY `idx_partner_type` (`partner_type`),
+                KEY `idx_partner_email` (`email`)
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset};");
+        }
+
+        $contact_table = db_prefix() . 'dhanbooks_contact_inquiries';
+        if (!$this->db->table_exists($contact_table)) {
+            $this->db->query("CREATE TABLE `{$contact_table}` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `reference_code` varchar(40) NOT NULL,
+                `full_name` varchar(180) NOT NULL,
+                `email` varchar(180) NOT NULL,
+                `phone` varchar(40) NULL,
+                `company_name` varchar(180) NULL,
+                `subject` varchar(200) NOT NULL,
+                `message` text NOT NULL,
+                `status` varchar(32) NOT NULL DEFAULT 'new',
+                `ip_address` varchar(45) NULL,
+                `created_at` datetime NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `uniq_contact_ref` (`reference_code`),
+                KEY `idx_contact_email` (`email`)
+            ) ENGINE=InnoDB DEFAULT CHARSET={$charset};");
+        }
+
         if (get_option('dhanbooks_website_content_seeded') != '1') {
             $this->seed_initial_content();
             if (get_option('dhanbooks_website_content_seeded') === '') {
@@ -421,6 +464,186 @@ class Website_content_model extends App_Model
 
         $candidates = [
             [
+                'slug'        => 'ai-accounting',
+                'category'    => 'AI & Automation',
+                'is_featured' => true,
+                'title'       => 'AI Accounting',
+                'short_desc'  => 'Automate bookkeeping, OCR bill capture, smart ledger entries & conversational insights.',
+                'description' => 'Accelerate daily accounting with DhanBooks AI. Extract purchase bills and receipts automatically, categorize ledger entries, query financials in plain language, and eliminate manual data entry.',
+                'icon'        => 'fa-solid fa-wand-magic-sparkles',
+                'accent'      => '#6D28D9',
+                'check_file'  => APPPATH . 'controllers/admin/Invoices.php',
+                'highlights'  => [
+                    'AI-powered invoice & expense entry extraction',
+                    'Automated ledger tagging and GST slab detection',
+                    'Instant P&L, cash flow, and receivable answers via AI insights',
+                    'Connected directly to Perfex OpenAI & automation workflows',
+                ],
+                'related_controllers' => ['OpenAI Module', 'Invoices', 'Expenses'],
+            ],
+            [
+                'slug'        => 'gst-billing-invoicing',
+                'category'    => 'Accounting & Billing',
+                'is_featured' => true,
+                'title'       => 'GST Billing & Invoicing',
+                'short_desc'  => 'Create GST-ready invoices with HSN/SAC, e-Invoice, barcode scan & instant payment links.',
+                'description' => 'Generate compliant B2B & B2C GST invoices in seconds with BillBook-style item entry, HSN/SAC codes, CGST/SGST/IGST calculations, e-Invoice generation, barcode scanning, and online payment links.',
+                'icon'        => 'fa-solid fa-file-invoice-dollar',
+                'accent'      => '#0B3558',
+                'check_file'  => APPPATH . 'controllers/admin/Invoices.php',
+                'highlights'  => [
+                    'GST invoices with HSN/SAC, item discounts & tax slabs',
+                    'One-click PDF templates, thermal/A4/A5 prints & e-Invoice support',
+                    'Quick customer & item creation directly inside the invoice screen',
+                    'Automated due reminders & online UPI/Card payment collection',
+                ],
+                'related_controllers' => ['Invoices', 'e-Invoice Module', 'Taxes'],
+            ],
+            [
+                'slug'        => 'inventory-management',
+                'category'    => 'Operations & Stock',
+                'is_featured' => true,
+                'title'       => 'Inventory Management',
+                'short_desc'  => 'Track real-time stock, minimum stock alerts, barcode SKUs & multi-warehouse locations.',
+                'description' => 'Stay in control of every item across single or multiple warehouses. Monitor opening and current stock, configure low-stock alerts, link barcodes/SKUs, and manage vendor purchases seamlessly.',
+                'icon'        => 'fa-solid fa-boxes-stacked',
+                'accent'      => '#0284C7',
+                'check_file'  => APPPATH . 'controllers/admin/Warehouses.php',
+                'highlights'  => [
+                    'Single & multi-warehouse stock tracking by subscription plan',
+                    'Opening stock, minimum stock alerts, HSN/SAC & barcode SKUs',
+                    'Purchase bills, vendor orders & item-wise pricing tiers',
+                    'Instant barcode scanning directly into sales & purchase bills',
+                ],
+                'related_controllers' => ['Warehouses', 'Invoice items', 'Purchase'],
+            ],
+            [
+                'slug'        => 'crm-sales-management',
+                'category'    => 'Sales & Quoting',
+                'is_featured' => true,
+                'title'       => 'CRM & Sales Management',
+                'short_desc'  => 'Capture leads, manage pipelines, send proposals & convert deals to customers effortlessly.',
+                'description' => 'Unify your revenue pipeline from first lead touchpoint to paid customer. Track inbound leads, send interactive estimates and contracts with e-signatures, and maintain 360-degree party ledgers.',
+                'icon'        => 'fa-solid fa-users',
+                'accent'      => '#E11D48',
+                'check_file'  => APPPATH . 'controllers/admin/Clients.php',
+                'highlights'  => [
+                    'Customer & Supplier 360-degree party profiles with GSTIN & PAN',
+                    'Kanban lead pipelines, follow-ups & Web-to-Lead capture',
+                    'Interactive proposals, estimates & digital contract signing',
+                    'Credit period & credit limit tracking per party',
+                ],
+                'related_controllers' => ['Clients', 'Leads', 'Proposals', 'Contracts'],
+            ],
+            [
+                'slug'        => 'payroll-hrms',
+                'category'    => 'CRM & Operations',
+                'is_featured' => true,
+                'title'       => 'Payroll & HRMS',
+                'short_desc'  => 'Manage staff directory, departments, role permissions, attendance timesheets & payouts.',
+                'description' => 'Run lean, compliant team operations right inside your ERP workspace. Organize staff across departments, enforce role-based access control, log task timesheets, and streamline payroll cost tracking.',
+                'icon'        => 'fa-solid fa-id-card-clip',
+                'accent'      => '#4F46E5',
+                'check_file'  => APPPATH . 'controllers/admin/Staff.php',
+                'highlights'  => [
+                    'Role-based access control (Admin, Business User, Accountant)',
+                    'Department mapping, staff profiles & activity tracking',
+                    'Staff timesheets and billable hours tracking',
+                    'Single-device session & login history monitoring',
+                ],
+                'related_controllers' => ['Staff', 'Roles', 'Departments'],
+            ],
+            [
+                'slug'        => 'expense-management',
+                'category'    => 'Accounting & Billing',
+                'is_featured' => true,
+                'title'       => 'Expense Management',
+                'short_desc'  => 'Record vendor bills, categorize operational expenses, attach receipts & track ITC.',
+                'description' => 'Control every rupee spent across vendors, projects, and recurring overheads. Upload digital receipts, track tax-deductible bills, record vendor payments, and bill project expenses back to clients.',
+                'icon'        => 'fa-solid fa-receipt',
+                'accent'      => '#0D9488',
+                'check_file'  => APPPATH . 'controllers/admin/Expenses.php',
+                'highlights'  => [
+                    'Categorized vendor bills & recurring expense tracking',
+                    'Digital receipt upload & attachment management',
+                    'Tax & GST input tracking across purchases and overheads',
+                    'One-click conversion of billable project costs into invoices',
+                ],
+                'related_controllers' => ['Expenses', 'Credit notes', 'Purchase'],
+            ],
+            [
+                'slug'        => 'bank-reconciliation',
+                'category'    => 'Payments & Collections',
+                'is_featured' => true,
+                'title'       => 'Bank Reconciliation',
+                'short_desc'  => 'Match bank settlements, UPI/Card gateway payouts & payment ledgers with zero gaps.',
+                'description' => 'Keep bank balances and book ledgers 100% aligned. Reconcile incoming UPI, NetBanking, and card payments alongside offline NEFT/RTGS transfers and vendor disbursements with full transaction logs.',
+                'icon'        => 'fa-solid fa-building-columns',
+                'accent'      => '#0369A1',
+                'check_file'  => APPPATH . 'controllers/admin/Payments.php',
+                'highlights'  => [
+                    'Online payment reconciliation (Cashfree, UPI, Cards, NetBanking)',
+                    'Bank transfer & offline settlement transaction matching',
+                    'Customer & vendor party ledger statement reconciliation',
+                    'Idempotent payment audit trails & receipt numbering',
+                ],
+                'related_controllers' => ['Payments', 'Paymentmodes', 'Subscriptions'],
+            ],
+            [
+                'slug'        => 'financial-reporting-mis',
+                'category'    => 'Reports, AI & Automation',
+                'is_featured' => true,
+                'title'       => 'Financial Reporting & MIS',
+                'short_desc'  => 'Real-time P&L, income vs. expense, GST summaries, ageing reports & CSV exports.',
+                'description' => 'Make data-backed leadership decisions with real-time financial analytics. Track revenue, outstanding receivables, tax liabilities, expenses vs. income, and export clean MIS spreadsheets.',
+                'icon'        => 'fa-solid fa-chart-line',
+                'accent'      => '#059669',
+                'check_file'  => APPPATH . 'controllers/admin/Reports.php',
+                'highlights'  => [
+                    'Sales, Invoices, Items & Payment Analytics dashboards',
+                    'Income vs. Expenses trend comparisons by period & currency',
+                    'Customer ageing & outstanding balance summaries',
+                    'Instant CSV Export Manager for CA filings & board MIS packs',
+                ],
+                'related_controllers' => ['Reports', 'CSV Export Manager', 'Goals Module'],
+            ],
+            [
+                'slug'        => 'virtual-accountant',
+                'category'    => 'Advisory & Managed Services',
+                'is_featured' => true,
+                'title'       => 'Virtual Accountant',
+                'short_desc'  => 'Dedicated Accountant login, monthly book closure, GST compliance & audit readiness.',
+                'description' => 'Every DhanBooks plan includes Accountant Login access so your CA or Virtual Accountant can review invoices, reconcile expenses, verify HSN/GST classifications, and close monthly books remotely.',
+                'icon'        => 'fa-solid fa-calculator',
+                'accent'      => '#0F766E',
+                'check_file'  => APPPATH . 'controllers/admin/Staff.php',
+                'highlights'  => [
+                    'Built-in Accountant Role Login included across Silver, Gold & Platinum',
+                    'Clean audit logs, voucher history & GST-ready invoice exports',
+                    'Bank & party balance verification workflows',
+                    'Remote CA collaboration without sharing master admin credentials',
+                ],
+                'related_controllers' => ['Accountant Role', 'Reports', 'Invoices'],
+            ],
+            [
+                'slug'        => 'virtual-cfo',
+                'category'    => 'Advisory & Managed Services',
+                'is_featured' => true,
+                'title'       => 'Virtual CFO',
+                'short_desc'  => 'Strategic cash-flow planning, margin analysis, credit governance & growth advisory.',
+                'description' => 'Turn financial records into strategic leadership. Monitor cash burn, credit exposure across parties, multi-company performance, and unit profitability with executive MIS reports.',
+                'icon'        => 'fa-solid fa-briefcase',
+                'accent'      => '#1D4ED8',
+                'check_file'  => APPPATH . 'controllers/admin/Reports.php',
+                'highlights'  => [
+                    'Executive cash-flow visibility & working-capital tracking',
+                    'Party credit limits, credit period controls & receivable alerts',
+                    'Multi-company & multi-warehouse profitability oversight',
+                    'Goal tracking & strategic MIS review for founders & MSMEs',
+                ],
+                'related_controllers' => ['Reports', 'Clients', 'Goals Module'],
+            ],
+            [
                 'slug'        => 'invoicing-billing',
                 'category'    => 'Accounting & Billing',
                 'title'       => 'Invoicing & Billing',
@@ -733,6 +956,126 @@ class Website_content_model extends App_Model
         return null;
     }
 
+    public function get_featured_solution_links()
+    {
+        return array_values(array_filter($this->get_solutions_catalog(), function ($item) {
+            return !empty($item['is_featured']);
+        }));
+    }
+
+    /**
+     * HisabKitab-inspired sector & industry catalog powered by DhanBooks AI Accounting, GST, Inventory & CRM.
+     */
+    public function get_industries_catalog()
+    {
+        $sectorMeta = [
+            'Professional Services' => [
+                'bg'     => '#EEF2FF',
+                'accent' => '#4338CA',
+                'badge'  => 'Services & Advisory',
+                'items'  => [
+                    ['slug' => 'architects', 'title' => 'Architects', 'icon' => 'fa-solid fa-compass-drafting'],
+                    ['slug' => 'interior-designers', 'title' => 'Interior Designers', 'icon' => 'fa-solid fa-couch'],
+                    ['slug' => 'engineering-businesses', 'title' => 'Engineering Businesses', 'icon' => 'fa-solid fa-gears'],
+                    ['slug' => 'it-firms-agencies', 'title' => 'IT Firms & Agencies', 'icon' => 'fa-solid fa-laptop-code'],
+                    ['slug' => 'law-firms', 'title' => 'Law Firms', 'icon' => 'fa-solid fa-scale-balanced'],
+                    ['slug' => 'professionals', 'title' => 'Professionals', 'icon' => 'fa-solid fa-user-tie'],
+                    ['slug' => 'freelancer', 'title' => 'Freelancer', 'icon' => 'fa-solid fa-user-pen'],
+                    ['slug' => 'consultants', 'title' => 'Consultants', 'icon' => 'fa-solid fa-lightbulb'],
+                    ['slug' => 'events-management', 'title' => 'Events Management', 'icon' => 'fa-solid fa-calendar-check'],
+                    ['slug' => 'school-tuition-classes', 'title' => 'School & Tuition Classes', 'icon' => 'fa-solid fa-graduation-cap'],
+                    ['slug' => 'travel-business', 'title' => 'Travel Business', 'icon' => 'fa-solid fa-plane-departure'],
+                ],
+            ],
+            'Business Scale & Enterprises' => [
+                'bg'     => '#ECFEFF',
+                'accent' => '#0E7490',
+                'badge'  => 'Scale & Growth',
+                'items'  => [
+                    ['slug' => 'small-businesses', 'title' => 'Small Businesses', 'icon' => 'fa-solid fa-shop'],
+                    ['slug' => 'medium-sized-enterprises', 'title' => 'Medium-Sized Enterprises', 'icon' => 'fa-solid fa-building'],
+                    ['slug' => 'startups', 'title' => 'Startups', 'icon' => 'fa-solid fa-rocket'],
+                    ['slug' => 'cooperative-housing-society', 'title' => 'Cooperative Housing Society', 'icon' => 'fa-solid fa-city'],
+                    ['slug' => 'cafes', 'title' => 'Cafes', 'icon' => 'fa-solid fa-mug-hot'],
+                    ['slug' => 'hotel-business', 'title' => 'Hotel Business', 'icon' => 'fa-solid fa-hotel'],
+                    ['slug' => 'e-commerce', 'title' => 'E-commerce', 'icon' => 'fa-solid fa-cart-shopping'],
+                    ['slug' => 'construction-contractors', 'title' => 'Construction & Contractors', 'icon' => 'fa-solid fa-helmet-safety'],
+                    ['slug' => 'manufacturing', 'title' => 'Manufacturing', 'icon' => 'fa-solid fa-industry'],
+                ],
+            ],
+            'Trade & Commerce' => [
+                'bg'     => '#FFFBEB',
+                'accent' => '#B45309',
+                'badge'  => 'Trade & Retail',
+                'items'  => [
+                    ['slug' => 'retail-business', 'title' => 'Retail Business', 'icon' => 'fa-solid fa-store'],
+                    ['slug' => 'pharma', 'title' => 'Pharma', 'icon' => 'fa-solid fa-capsules'],
+                    ['slug' => 'wholesale-business', 'title' => 'Wholesale Business', 'icon' => 'fa-solid fa-boxes-packing'],
+                    ['slug' => 'traders', 'title' => 'Traders', 'icon' => 'fa-solid fa-right-left'],
+                    ['slug' => 'automobile-repair', 'title' => 'Automobile Repair', 'icon' => 'fa-solid fa-wrench'],
+                    ['slug' => 'electronics', 'title' => 'Electronics', 'icon' => 'fa-solid fa-microchip'],
+                    ['slug' => 'furniture-business', 'title' => 'Furniture Business', 'icon' => 'fa-solid fa-chair'],
+                    ['slug' => 'glass-industry', 'title' => 'Glass Industry', 'icon' => 'fa-solid fa-layer-group'],
+                    ['slug' => 'hardware-plywood-business', 'title' => 'Hardware & Plywood Business', 'icon' => 'fa-solid fa-hammer'],
+                    ['slug' => 'mobile-shop', 'title' => 'Mobile Shop', 'icon' => 'fa-solid fa-mobile-screen-button'],
+                    ['slug' => 'tiles-sanitary', 'title' => 'Tiles & Sanitary', 'icon' => 'fa-solid fa-border-all'],
+                    ['slug' => 'jewellery-shops', 'title' => 'Jewellery Shops', 'icon' => 'fa-solid fa-gem'],
+                    ['slug' => 'kirana-general-stores', 'title' => 'Kirana & General Stores', 'icon' => 'fa-solid fa-basket-shopping'],
+                    ['slug' => 'fmcg-distributors', 'title' => 'FMCG Distributors', 'icon' => 'fa-solid fa-truck-fast'],
+                    ['slug' => 'cosmetics-shops', 'title' => 'Cosmetics Shops', 'icon' => 'fa-solid fa-spray-can-sparkles'],
+                    ['slug' => 'garment-clothing-shops', 'title' => 'Garment & Clothing Shops', 'icon' => 'fa-solid fa-shirt'],
+                    ['slug' => 'stationery-book-shops', 'title' => 'Stationery & Book Shops', 'icon' => 'fa-solid fa-book'],
+                    ['slug' => 'auto-spare-parts-shops', 'title' => 'Auto Spare Parts Shops', 'icon' => 'fa-solid fa-screwdriver-wrench'],
+                ],
+            ],
+        ];
+
+        $catalog = [];
+        foreach ($sectorMeta as $category => $meta) {
+            foreach ($meta['items'] as $entry) {
+                $title = $entry['title'];
+                $catalog[] = [
+                    'slug'        => $entry['slug'],
+                    'category'    => $category,
+                    'title'       => $title,
+                    'icon'        => $entry['icon'],
+                    'accent'      => $meta['accent'],
+                    'card_bg'     => $meta['bg'],
+                    'badge'       => $meta['badge'],
+                    'short_desc'  => 'Purpose-built GST billing, inventory, expense, and AI accounting workflows tailored for ' . $title . '.',
+                    'description' => 'DhanBooks equips ' . $title . ' with fast GST invoicing (with HSN/SAC & barcode support), party credit management, automated expense capture, bank reconciliation, and CA-ready financial reporting in one unified cloud platform.',
+                    'highlights'  => [
+                        'Fast GST invoicing with HSN/SAC codes, discounts & e-Invoice support',
+                        'Party-wise ledger, opening balances & credit limit governance',
+                        'Real-time inventory, warehouse stock & vendor purchase tracking',
+                        'Built-in Accountant login, bank reconciliation & MIS reporting',
+                    ],
+                    'related_controllers' => ['GST Billing', 'Inventory & Warehouses', 'CRM & Party Ledger', 'Financial MIS'],
+                ];
+            }
+        }
+        return $catalog;
+    }
+
+    public function get_industries_by_category()
+    {
+        $grouped = [];
+        foreach ($this->get_industries_catalog() as $ind) {
+            $grouped[$ind['category']][] = $ind;
+        }
+        return $grouped;
+    }
+
+    public function get_industry_by_slug($slug)
+    {
+        foreach ($this->get_industries_catalog() as $ind) {
+            if ($ind['slug'] === $slug) {
+                return $ind;
+            }
+        }
+        return null;
+    }
+
     // ==================== DYNAMIC PERFEX SAAS PACKAGES ====================
 
     /**
@@ -991,5 +1334,167 @@ class Website_content_model extends App_Model
         ]);
 
         return ['success' => true, 'already' => false, 'message' => 'Thank you for subscribing! You will receive DhanBooks product updates in your inbox.'];
+    }
+
+    // ==================== CHANNEL PARTNER PROGRAM ====================
+
+    public function get_partner_tracks()
+    {
+        return [
+            'channel' => [
+                'key'         => 'channel',
+                'slug'        => 'channel-partner',
+                'url'         => 'channel-partner',
+                'title'       => 'Channel Partner',
+                'short_title' => 'Channel Partner',
+                'subtitle'    => 'IT Resellers, ERP Consultants & Business Solution Providers',
+                'badge'       => 'Up to 30% Recurring Commission',
+                'icon'        => 'fa-solid fa-handshake',
+                'accent'      => '#2563EB',
+                'bg'          => '#EFF6FF',
+                'description' => 'Bundle DhanBooks Cloud Accounting, GST Billing, Inventory, and CRM into your IT or business implementation services and earn on every sale and annual renewal.',
+                'highlights'  => [
+                    'Priority partner onboarding & co-branded sales decks',
+                    'Dedicated partner manager for joint customer demos',
+                    'Recurring annual renewal & plan upgrade commissions',
+                ],
+            ],
+            'ca' => [
+                'key'         => 'ca',
+                'slug'        => 'ca-partner',
+                'url'         => 'partner/ca-partner',
+                'title'       => 'CA Partner',
+                'short_title' => 'CA Partner',
+                'subtitle'    => 'Chartered Accountants, Tax Consultants & Virtual CFO Practices',
+                'badge'       => 'Multi-Client CA Practice Access',
+                'icon'        => 'fa-solid fa-user-tie',
+                'accent'      => '#059669',
+                'bg'          => '#ECFDF5',
+                'description' => 'Bring your SME clients onto standardized, audit-ready GST books with included Accountant Login access, instant trial balances, and recurring advisory payouts.',
+                'highlights'  => [
+                    'Included Accountant Login across Silver, Gold & Platinum clients',
+                    'Cleaner GST/HSN ledgers & faster period-end closings',
+                    'Special CA Partner revenue share on every referred client',
+                ],
+            ],
+            'referral' => [
+                'key'         => 'referral',
+                'slug'        => 'referral-partner',
+                'url'         => 'partner/referral-partner',
+                'title'       => 'Referral Partner',
+                'short_title' => 'Referral Partner',
+                'subtitle'    => 'SME Advisors, Industry Associations, Educators & Affiliates',
+                'badge'       => 'Zero Sales Lifting Required',
+                'icon'        => 'fa-solid fa-share-nodes',
+                'accent'      => '#7C3AED',
+                'bg'          => '#F5F3FF',
+                'description' => 'Share your partner referral link or introduce business owners who need GST billing and CRM. Our team handles product demos, onboarding, and support while you earn.',
+                'highlights'  => [
+                    'One-click intro — DhanBooks team conducts the live demo',
+                    'Transparent referral tracking & timely bank payouts',
+                    'Zero onboarding cost or minimum monthly commitment',
+                ],
+            ],
+            'technology' => [
+                'key'         => 'technology',
+                'slug'        => 'technology-partner',
+                'url'         => 'partner/technology-partner',
+                'title'       => 'Technology Partner',
+                'short_title' => 'Technology Partner',
+                'subtitle'    => 'Payment Gateways, POS Vendors, E-Commerce & SaaS Platforms',
+                'badge'       => 'API & Co-Selling Ecosystem',
+                'icon'        => 'fa-solid fa-microchip',
+                'accent'      => '#D97706',
+                'bg'          => '#FFFBEB',
+                'description' => 'Connect your commerce, POS, logistics, banking, or vertical SaaS solution with DhanBooks invoicing, inventory, and accounting workflows for joint market expansion.',
+                'highlights'  => [
+                    'Sandbox access & integration engineering support',
+                    'Joint marketplace listing & co-marketing campaigns',
+                    'Co-selling revenue share across shared MSME customers',
+                ],
+            ],
+        ];
+    }
+
+    public function create_partner_application(array $input, $ipAddress = '')
+    {
+        $this->ensure_tables();
+
+        $allowedTypes = ['channel', 'ca', 'referral', 'technology'];
+        $partnerType  = strtolower(trim((string) ($input['partner_type'] ?? 'channel')));
+        if (!in_array($partnerType, $allowedTypes, true)) {
+            $partnerType = 'channel';
+        }
+
+        $fullName = trim((string) ($input['full_name'] ?? ''));
+        $email    = strtolower(trim((string) ($input['email'] ?? '')));
+        $mobile   = trim((string) ($input['mobile'] ?? ''));
+
+        if ($fullName === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $mobile === '') {
+            return ['success' => false, 'message' => 'Please enter your name, valid email address, and mobile number.'];
+        }
+
+        $table = db_prefix() . 'dhanbooks_partner_applications';
+        $code  = 'DBP-' . date('ym') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+
+        $this->db->insert($table, [
+            'application_code' => $code,
+            'partner_type'     => $partnerType,
+            'full_name'        => substr($fullName, 0, 180),
+            'email'            => substr($email, 0, 180),
+            'mobile'           => substr($mobile, 0, 40),
+            'company_name'     => substr(trim((string) ($input['company_name'] ?? '')), 0, 180),
+            'city'             => substr(trim((string) ($input['city'] ?? '')), 0, 120),
+            'expected_clients' => substr(trim((string) ($input['expected_clients'] ?? '')), 0, 60),
+            'notes'            => trim((string) ($input['notes'] ?? '')),
+            'status'           => 'pending',
+            'ip_address'       => substr(trim((string) $ipAddress), 0, 45),
+            'created_at'       => date('Y-m-d H:i:s'),
+        ]);
+
+        return [
+            'success'          => true,
+            'application_code' => $code,
+            'partner_type'     => $partnerType,
+            'message'          => 'Application received! Reference ID: ' . $code . '. Our Partner Onboarding team will connect with you shortly.',
+        ];
+    }
+
+    // ==================== CONTACT INQUIRIES ====================
+
+    public function create_contact_inquiry(array $input, $ipAddress = '')
+    {
+        $this->ensure_tables();
+
+        $fullName = trim((string) ($input['full_name'] ?? ''));
+        $email    = strtolower(trim((string) ($input['email'] ?? '')));
+        $subject  = trim((string) ($input['subject'] ?? 'General Inquiry'));
+        $message  = trim((string) ($input['message'] ?? ''));
+
+        if ($fullName === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $message === '') {
+            return ['success' => false, 'message' => 'Please enter your name, valid email address, and message.'];
+        }
+
+        $table = db_prefix() . 'dhanbooks_contact_inquiries';
+        $ref   = 'DBC-' . date('ym') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+
+        $this->db->insert($table, [
+            'reference_code' => $ref,
+            'full_name'      => substr($fullName, 0, 180),
+            'email'          => substr($email, 0, 180),
+            'phone'          => substr(trim((string) ($input['phone'] ?? '')), 0, 40),
+            'company_name'   => substr(trim((string) ($input['company_name'] ?? '')), 0, 180),
+            'subject'        => substr($subject !== '' ? $subject : 'General Inquiry', 0, 200),
+            'message'        => $message,
+            'status'         => 'new',
+            'ip_address'     => substr(trim((string) $ipAddress), 0, 45),
+            'created_at'     => date('Y-m-d H:i:s'),
+        ]);
+
+        return [
+            'success'        => true,
+            'reference_code' => $ref,
+            'message'        => 'Thank you for contacting DhanBooks! Inquiry ID: ' . $ref . '. Our team will reply shortly.',
+        ];
     }
 }

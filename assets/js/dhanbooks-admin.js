@@ -337,32 +337,49 @@ document.addEventListener('DOMContentLoaded', function () {
     $modal.find('.db-bb-pane[data-bb-pane-id="' + paneId + '"]').addClass('is-active');
   });
 
-  // Create New Party Modal logic
+  // Create New Party Modal & Standalone Inline Page logic
   var $partyModal = $('#db_billbook_party_modal');
+  var $partyInline = $('#db_billbook_party_inline_card');
+  var $partyContainer = $partyModal.length ? $partyModal : $partyInline;
   var $partyForm = $('#db_billbook_party_form');
   var partySaveAndNew = false;
+
+  // Open BillBook Create New Party popup when clicking "+ New Customer" on /admin/clients
+  $(document).on('click', '#db-new-customer-btn', function (e) {
+    if ($partyModal.length) {
+      e.preventDefault();
+      $partyModal.modal('show');
+    }
+  });
 
   function resetBillBookPartyModal() {
     if (!$partyForm.length) return;
     $partyForm[0].reset();
-    $partyForm.find('input[name="party_type"][value="customer"]').prop('checked', true);
+    var defType = $partyContainer.attr('data-default-party-type') || 'customer';
+    $partyForm.find('input[name="party_type"][value="' + defType + '"]').prop('checked', true);
     $partyForm.find('#bb_party_opening_balance').val('0');
     $partyForm.find('#bb_credit_period').val('30');
     $partyForm.find('#bb_credit_limit').val('0');
     $partyForm.find('#bb_same_as_billing').prop('checked', true);
     $('#bb_shipping_fields_wrap').addClass('hide');
     $('#db_party_error_box').addClass('hide').text('');
-    $partyModal.find('select.selectpicker').not('#bb_billing_country, #bb_shipping_country').selectpicker('val', '').selectpicker('refresh');
-    $partyModal.find('[data-bb-pane="party-basic"]').trigger('click');
+    $partyContainer.find('select.selectpicker').not('#bb_billing_country, #bb_shipping_country').selectpicker('val', '').selectpicker('refresh');
+    $partyContainer.find('[data-bb-pane="party-basic"]').trigger('click');
   }
 
-  $partyModal.on('show.bs.modal', function () {
-    resetBillBookPartyModal();
-  });
+  if ($partyModal.length) {
+    $partyModal.on('show.bs.modal', function () {
+      resetBillBookPartyModal();
+    });
 
-  $partyModal.on('shown.bs.modal', function () {
-    $('#bb_party_company').trigger('focus');
-  });
+    $partyModal.on('shown.bs.modal', function () {
+      $('#bb_party_company').trigger('focus');
+    });
+  } else if ($partyInline.length) {
+    setTimeout(function () {
+      $('#bb_party_company').trigger('focus');
+    }, 80);
+  }
 
   $(document).on('change', '#bb_same_as_billing', function () {
     $('#bb_shipping_fields_wrap').toggleClass('hide', $(this).is(':checked'));
@@ -393,7 +410,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var company = $.trim($('#bb_party_company').val());
     if (!company) {
       $('#db_party_error_box').removeClass('hide').text('Customer / Party Name is required.');
-      $partyModal.find('[data-bb-pane="party-basic"]').trigger('click');
+      $partyContainer.find('[data-bb-pane="party-basic"]').trigger('click');
       $('#bb_party_company').trigger('focus');
       partySaveAndNew = false;
       return;
@@ -410,9 +427,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (typeof res === 'string') {
           try { res = JSON.parse(res); } catch (ex) { res = {}; }
         }
-        if (res && res.success && res.client) {
+        if (res && res.success && (res.client || res.vendor)) {
+          var createdParty = res.client || res.vendor;
           var $clientSelect = $('#clientid');
-          if ($clientSelect.length) {
+          if (res.client && $clientSelect.length) {
             if ($clientSelect.find('option[value="' + res.client.id + '"]').length === 0) {
               $clientSelect.append(new Option(res.client.name, res.client.id, true, true));
             }
@@ -420,14 +438,36 @@ document.addEventListener('DOMContentLoaded', function () {
             $clientSelect.selectpicker('val', String(res.client.id));
             $clientSelect.trigger('change');
           }
+          var $vendorSelect = $('select#vendor');
+          if (res.vendor && $vendorSelect.length) {
+            var vLabel = res.vendor.label || res.vendor.name;
+            if ($vendorSelect.find('option[value="' + res.vendor.id + '"]').length === 0) {
+              $vendorSelect.append(new Option(vLabel, res.vendor.id, true, true));
+            }
+            $vendorSelect.selectpicker('refresh');
+            $vendorSelect.selectpicker('val', String(res.vendor.id));
+            $vendorSelect.trigger('change');
+          }
+          if ($('.table-clients').length && $.fn.DataTable && $.fn.DataTable.isDataTable('.table-clients')) {
+            $('.table-clients').DataTable().ajax.reload(null, false);
+          }
           if (typeof alert_float === 'function') {
-            alert_float('success', res.message || 'Customer added and selected.');
+            alert_float('success', res.message || 'Party added successfully.');
           }
           if (partySaveAndNew) {
             partySaveAndNew = false;
             resetBillBookPartyModal();
             $('#bb_party_company').trigger('focus');
-          } else {
+          } else if ($partyInline.length && res.client) {
+            var params = new URLSearchParams(window.location.search);
+            var retUrl = params.get('return_to_invoice');
+            if (retUrl && retUrl.indexOf(admin_url + 'invoices/invoice') === 0) {
+              var sep = retUrl.indexOf('?') === -1 ? '?' : '&';
+              window.location.href = retUrl + sep + 'customer_id=' + encodeURIComponent(res.client.id);
+            } else {
+              window.location.href = admin_url + 'clients/client/' + encodeURIComponent(res.client.id);
+            }
+          } else if ($partyModal.length) {
             $partyModal.modal('hide');
           }
         } else {
@@ -457,7 +497,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // =========================================================================
   // BILLBOOK INVOICE ITEMS TABLE OVERRIDES & CALCULATIONS
   // =========================================================================
-  if (!$('.db-bb-items-table').length) {
+  if (!$('.db-bb-items-table').length || $('#pur_invoice-form').length) {
     return;
   }
 

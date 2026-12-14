@@ -33,8 +33,19 @@
                     <li><a href="<?= site_url('pricing'); ?>">Pricing &amp; Packages</a></li>
                     <li><a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1">Book Free Demo</a></li>
                     <li><a href="<?= site_url('resources/blog'); ?>">Blog &amp; Insights</a></li>
+                    <li><a href="<?= site_url('resources/knowledge-centre'); ?>">Knowledge Centre</a></li>
                     <li><a href="<?= site_url('resources/help-center'); ?>">Help Center</a></li>
+                    <li><a href="<?= site_url('resources/free-business-tools'); ?>">Free Business Tools</a></li>
+                    <li><a href="<?= site_url('resources/invoice-templates'); ?>">Invoice Templates (8 Layouts)</a></li>
                     <li><a href="<?= site_url('resources/faqs'); ?>">FAQs</a></li>
+                    <li><a href="<?= site_url('resources/product-updates'); ?>">Product Updates</a></li>
+                    <li><a href="<?= site_url('resources/webinars'); ?>">Webinars</a></li>
+                    <li><a href="<?= site_url('channel-partner'); ?>">Channel Partner</a></li>
+                    <li><a href="<?= site_url('partner/ca-partner'); ?>">CA Partner</a></li>
+                    <li><a href="<?= site_url('partner/referral-partner'); ?>">Referral Partner</a></li>
+                    <li><a href="<?= site_url('partner/technology-partner'); ?>">Technology Partner</a></li>
+                    <li><a href="<?= site_url('partner/become-a-partner#become-a-partner'); ?>">Become a Partner</a></li>
+                    <li><a href="<?= site_url('authentication/login'); ?>">Partner Login</a></li>
                     <li><a href="<?= admin_url('authentication'); ?>">Admin Login</a></li>
                     <li><a href="<?= site_url('authentication/login'); ?>">Client Portal Login</a></li>
                     <li><a href="<?= site_url('authentication/register'); ?>">Register Account</a></li>
@@ -42,11 +53,16 @@
             </div>
 
             <div>
-                <h4>Contact &amp; Legal</h4>
+                <h4>Company &amp; Contact</h4>
                 <ul>
                     <li><i class="fa-solid fa-building" style="color:#F5C443; width:18px;"></i> DhanBooks Technologies Pvt. Ltd.</li>
                     <li><a href="mailto:support@dhanbooks.in"><i class="fa-regular fa-envelope" style="color:#F5C443; width:18px;"></i> support@dhanbooks.in</a></li>
-                    <li><a href="tel:+910000000000"><i class="fa-solid fa-phone" style="color:#F5C443; width:18px;"></i> Business Support Desk</a></li>
+                    <li><a href="<?= site_url('about-us'); ?>">About Us</a></li>
+                    <li><a href="<?= site_url('about/our-mission-and-vision'); ?>">Our Mission &amp; Vision</a></li>
+                    <li><a href="<?= site_url('about/leadership-team'); ?>">Leadership Team</a></li>
+                    <li><a href="<?= site_url('about/careers'); ?>">Careers</a></li>
+                    <li><a href="<?= site_url('about/news-and-media'); ?>">News &amp; Media</a></li>
+                    <li><a href="<?= site_url('about/contact-us'); ?>">Contact Us</a></li>
                     <li style="margin-top:6px;"><a href="<?= site_url('privacy-policy'); ?>">Privacy Policy</a></li>
                     <li><a href="<?= site_url('terms-and-conditions'); ?>">Terms &amp; Conditions</a></li>
                     <li><a href="<?= site_url('refund-and-cancellation-policy'); ?>">Refund &amp; Cancellation Policy</a></li>

@@ -75,26 +75,59 @@
                     <button type="button" class="db-nav-link <?= ($current_nav ?? '') === 'solutions' ? 'is-active' : ''; ?>">
                         Solutions <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="db-dropdown db-mega-dropdown">
-                        <?php foreach ($solutions_by_category as $cat_name => $cat_items) { ?>
-                        <div>
-                            <h5 class="db-dd-cat-title"><?= e($cat_name); ?></h5>
-                            <?php foreach ($cat_items as $sol) { ?>
-                            <a href="<?= site_url('solutions/' . $sol['slug']); ?>" class="db-dd-link">
-                                <span class="db-dd-icon"><i class="<?= e($sol['icon']); ?>"></i></span>
-                                <span>
-                                    <span class="db-dd-title" style="display:block;"><?= e($sol['title']); ?></span>
-                                    <span class="db-dd-sub" style="display:block;"><?= e(mb_strimwidth($sol['short_desc'], 0, 56, '...')); ?></span>
-                                </span>
-                            </a>
-                            <?php } ?>
+                    <div class="db-dropdown db-mega-dropdown db-hk-mega">
+                        <div class="db-hk-mega-left">
+                            <div class="db-hk-mega-head">
+                                <h5 class="db-dd-cat-title" style="margin:0; padding:0;">Core Platform Solutions</h5>
+                                <a href="<?= site_url('solutions#core-solutions'); ?>" class="db-hk-mini-all">View All Modules <i class="fa-solid fa-arrow-right"></i></a>
+                            </div>
+                            <div class="db-hk-mega-grid">
+                                <?php foreach (($featured_solutions ?? array_slice($solutions_catalog, 0, 10)) as $sol) { ?>
+                                <a href="<?= site_url('solutions/' . $sol['slug']); ?>" class="db-dd-link db-hk-dd-item">
+                                    <span class="db-dd-icon" style="color:<?= e($sol['accent'] ?? '#0B3558'); ?>;"><i class="<?= e($sol['icon']); ?>"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;"><?= e($sol['title']); ?></span>
+                                        <span class="db-dd-sub" style="display:block;"><?= e(mb_strimwidth($sol['short_desc'], 0, 44, '...')); ?></span>
+                                    </span>
+                                </a>
+                                <?php } ?>
+                            </div>
                         </div>
-                        <?php } ?>
+
+                        <div class="db-hk-mega-right">
+                            <div class="db-hk-mega-head">
+                                <h5 class="db-dd-cat-title" style="margin:0; padding:0;">By Industry</h5>
+                                <a href="<?= site_url('industries'); ?>" class="db-hk-mini-all"><?= count($industries_catalog ?? []); ?>+ Sectors <i class="fa-solid fa-arrow-right"></i></a>
+                            </div>
+                            <div class="db-hk-ind-nav-groups">
+                                <?php foreach (($industries_by_category ?? []) as $indCat => $indList) { ?>
+                                <div class="db-hk-ind-nav-group">
+                                    <a href="<?= site_url('industries?sector=' . urlencode($indCat)); ?>" class="db-hk-ind-group-title">
+                                        <span><?= e($indCat); ?></span>
+                                        <span class="db-hk-ind-count"><?= count($indList); ?></span>
+                                    </a>
+                                    <div class="db-hk-ind-chips">
+                                        <?php foreach (array_slice($indList, 0, 5) as $indItem) { ?>
+                                        <a href="<?= site_url('industries/' . $indItem['slug']); ?>" class="db-hk-ind-chip">
+                                            <i class="<?= e($indItem['icon']); ?>"></i> <?= e($indItem['title']); ?>
+                                        </a>
+                                        <?php } ?>
+                                    </div>
+                                </div>
+                                <?php } ?>
+                            </div>
+                        </div>
+
                         <div class="db-dd-footer">
-                            <span style="color:#64748B;">All modules powered by your live Perfex CRM engine.</span>
-                            <a href="<?= site_url('solutions'); ?>" style="color:#0B3558; font-weight:700;">
-                                View All <?= count($solutions_catalog); ?> Solutions <i class="fa-solid fa-arrow-right"></i>
-                            </a>
+                            <span style="color:#64748B;">AI Accounting, GST Billing, Inventory, CRM &amp; Industry Playbooks.</span>
+                            <div style="display:flex; gap:16px; align-items:center;">
+                                <a href="<?= site_url('industries'); ?>" style="color:#0B3558; font-weight:700;">
+                                    Explore Industries <i class="fa-solid fa-building"></i>
+                                </a>
+                                <a href="<?= site_url('solutions'); ?>" style="color:#0B3558; font-weight:700;">
+                                    All Solutions <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </li>
@@ -103,57 +136,161 @@
                     <button type="button" class="db-nav-link <?= ($current_nav ?? '') === 'resources' ? 'is-active' : ''; ?>">
                         Resources <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="db-dropdown db-simple-dropdown">
-                        <a href="<?= site_url('resources/blog'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-regular fa-newspaper"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Blogs</span>
-                                <span class="db-dd-sub" style="display:block;">Accounting, GST &amp; growth articles</span>
-                            </span>
-                        </a>
-                        <a href="<?= site_url('resources/help-center'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-solid fa-book-open"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Help Centre</span>
-                                <span class="db-dd-sub" style="display:block;">Documentation &amp; Knowledge Centre</span>
-                            </span>
-                        </a>
-                        <a href="<?= site_url('resources/faqs'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-regular fa-circle-question"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">FAQs</span>
-                                <span class="db-dd-sub" style="display:block;">Answers to common questions</span>
-                            </span>
-                        </a>
+                    <div class="db-dropdown db-mega-dropdown db-res-mega">
+                        <div>
+                            <h5 class="db-dd-cat-title">Learn &amp; Support</h5>
+                            <a href="<?= site_url('resources/blog'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon"><i class="fa-regular fa-newspaper"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Blogs</span>
+                                    <span class="db-dd-sub" style="display:block;">Accounting, GST &amp; growth articles</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/knowledge-centre'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Knowledge Centre</span>
+                                    <span class="db-dd-sub" style="display:block;">GST guides &amp; business playbooks</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/help-center'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon"><i class="fa-solid fa-book-open"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Help Centre</span>
+                                    <span class="db-dd-sub" style="display:block;">Step-by-step product documentation</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/video-tutorials'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon"><i class="fa-solid fa-circle-play"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Video Tutorials</span>
+                                    <span class="db-dd-sub" style="display:block;">Guided CRM &amp; billing walkthroughs</span>
+                                </span>
+                            </a>
+                        </div>
+
+                        <div class="db-res-tools-col">
+                            <div class="db-hk-mega-head" style="margin-bottom:8px;">
+                                <h5 class="db-dd-cat-title" style="margin:0; padding:0;">Free Business Tools</h5>
+                                <a href="<?= site_url('resources/free-business-tools'); ?>" class="db-hk-mini-all">All Tools <i class="fa-solid fa-arrow-right"></i></a>
+                            </div>
+                            <a href="<?= site_url('resources/tools/gst-calculator'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon" style="color:#059669;"><i class="fa-solid fa-percent"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">GST Calculator</span>
+                                    <span class="db-dd-sub" style="display:block;">CGST, SGST &amp; IGST calculator</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/tools/income-tax-calculator'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon" style="color:#4338CA;"><i class="fa-solid fa-calculator"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Income Tax Calculator</span>
+                                    <span class="db-dd-sub" style="display:block;">New vs Old Regime comparison</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/tools/invoice-templates'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon" style="color:#D97706;"><i class="fa-solid fa-palette"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Invoice Templates <span class="db-res-badge">8 Layouts</span></span>
+                                    <span class="db-dd-sub" style="display:block;">Preview live A4 &amp; A5 invoice designs</span>
+                                </span>
+                            </a>
+                        </div>
+
+                        <div>
+                            <h5 class="db-dd-cat-title">Community &amp; Updates</h5>
+                            <a href="<?= site_url('resources/faqs'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon"><i class="fa-regular fa-circle-question"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">FAQs</span>
+                                    <span class="db-dd-sub" style="display:block;">Answers to common questions</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/product-updates'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon" style="color:#0284C7;"><i class="fa-solid fa-rocket"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Product Updates</span>
+                                    <span class="db-dd-sub" style="display:block;">Latest features &amp; release notes</span>
+                                </span>
+                            </a>
+                            <a href="<?= site_url('resources/webinars'); ?>" class="db-dd-link">
+                                <span class="db-dd-icon" style="color:#7C3AED;"><i class="fa-solid fa-video"></i></span>
+                                <span>
+                                    <span class="db-dd-title" style="display:block;">Webinars</span>
+                                    <span class="db-dd-sub" style="display:block;">Live GST, AI &amp; CFO sessions</span>
+                                </span>
+                            </a>
+                        </div>
+
+                        <div class="db-dd-footer">
+                            <span style="color:#64748B;">Interactive GST tools &amp; 8 ready-to-print Invoice Design Layouts.</span>
+                            <a href="<?= site_url('resources/invoice-templates'); ?>" style="color:#0B3558; font-weight:700;">
+                                Display Invoice Design Layouts <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
                     </div>
                 </li>
 
                 <li class="db-nav-item has-dropdown">
-                    <button type="button" class="db-nav-link">
+                    <button type="button" class="db-nav-link <?= ($current_nav ?? '') === 'partner' ? 'is-active' : ''; ?>">
                         Partner With Us <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="db-dropdown db-simple-dropdown">
-                        <a href="<?= site_url('#partner-program'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-solid fa-handshake"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Channel Partner Program</span>
-                                <span class="db-dd-sub" style="display:block;">CA, Referral &amp; Technology Partners</span>
-                            </span>
-                        </a>
-                        <a href="https://wa.me/919076690716?text=Hello%20DhanBooks%2C%20I%20would%20like%20to%20join%20the%20Channel%20Partner%20Program." target="_blank" rel="noopener" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-brands fa-whatsapp"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Become a Partner</span>
-                                <span class="db-dd-sub" style="display:block;">Apply or request a founder call</span>
-                            </span>
-                        </a>
-                        <a href="<?= site_url('authentication/login'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Partner Login</span>
-                                <span class="db-dd-sub" style="display:block;">Access partner portal account</span>
-                            </span>
-                        </a>
+                    <div class="db-dropdown db-partner-dropdown">
+                        <div class="db-partner-dd-grid">
+                            <div>
+                                <h5 class="db-dd-cat-title">Partner Tracks</h5>
+                                <a href="<?= site_url('channel-partner'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon"><i class="fa-solid fa-handshake"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Channel Partner</span>
+                                        <span class="db-dd-sub" style="display:block;">Resellers &amp; IT solution providers</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('partner/ca-partner'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#059669;"><i class="fa-solid fa-user-tie"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">CA Partner</span>
+                                        <span class="db-dd-sub" style="display:block;">Chartered Accountants &amp; Tax Consultants</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('partner/referral-partner'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#7C3AED;"><i class="fa-solid fa-share-nodes"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Referral Partner</span>
+                                        <span class="db-dd-sub" style="display:block;">SME advisors, affiliates &amp; consultants</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('partner/technology-partner'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#D97706;"><i class="fa-solid fa-microchip"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Technology Partner</span>
+                                        <span class="db-dd-sub" style="display:block;">POS, payments &amp; SaaS integrations</span>
+                                    </span>
+                                </a>
+                            </div>
+                            <div class="db-partner-dd-side">
+                                <h5 class="db-dd-cat-title">Onboarding &amp; Portal</h5>
+                                <a href="<?= site_url('partner/become-a-partner#become-a-partner'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="background:#EFF6FF; color:#2563EB;"><i class="fa-solid fa-rocket"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Become a Partner</span>
+                                        <span class="db-dd-sub" style="display:block;">Apply free &amp; earn recurring commission</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('authentication/login'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Partner Login</span>
+                                        <span class="db-dd-sub" style="display:block;">Access partner dashboard &amp; referrals</span>
+                                    </span>
+                                </a>
+                                <div class="db-partner-dd-callout">
+                                    <span class="db-partner-dd-pill">Up to 30% Recurring</span>
+                                    <p>Earn on first subscriptions, annual renewals &amp; plan upgrades.</p>
+                                    <a href="<?= site_url('channel-partner'); ?>">Explore Program <i class="fa-solid fa-arrow-right"></i></a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </li>
 
@@ -162,31 +299,66 @@
                 </li>
 
                 <li class="db-nav-item has-dropdown">
-                    <button type="button" class="db-nav-link">
+                    <button type="button" class="db-nav-link <?= ($current_nav ?? '') === 'about' ? 'is-active' : ''; ?>">
                         About <i class="fa-solid fa-chevron-down"></i>
                     </button>
-                    <div class="db-dropdown db-simple-dropdown">
-                        <a href="<?= site_url('#why-dhanbooks'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-solid fa-building"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">About DhanBooks</span>
-                                <span class="db-dd-sub" style="display:block;">Why choose our AI workspace</span>
-                            </span>
-                        </a>
-                        <a href="<?= site_url('#testimonials'); ?>" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-solid fa-star"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Customer Stories</span>
-                                <span class="db-dd-sub" style="display:block;">What business leaders say</span>
-                            </span>
-                        </a>
-                        <a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1" class="db-dd-link">
-                            <span class="db-dd-icon"><i class="fa-regular fa-envelope"></i></span>
-                            <span>
-                                <span class="db-dd-title" style="display:block;">Contact &amp; Book Demo</span>
-                                <span class="db-dd-sub" style="display:block;">Schedule a 1-on-1 walkthrough</span>
-                            </span>
-                        </a>
+                    <div class="db-dropdown db-about-dropdown">
+                        <div class="db-partner-dd-grid">
+                            <div>
+                                <h5 class="db-dd-cat-title">Company &amp; Purpose</h5>
+                                <a href="<?= site_url('about-us'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon"><i class="fa-solid fa-building"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">About Us</span>
+                                        <span class="db-dd-sub" style="display:block;">Who we are &amp; our SaaS platform</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('about/our-mission-and-vision'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#059669;"><i class="fa-solid fa-compass"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Our Mission &amp; Vision</span>
+                                        <span class="db-dd-sub" style="display:block;">Purpose, 6 mission priorities &amp; values</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('about/leadership-team'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#2563EB;"><i class="fa-solid fa-users-gear"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Leadership Team</span>
+                                        <span class="db-dd-sub" style="display:block;">CA founders, product &amp; advisory leaders</span>
+                                    </span>
+                                </a>
+                            </div>
+                            <div class="db-partner-dd-side">
+                                <h5 class="db-dd-cat-title">Connect &amp; Updates</h5>
+                                <a href="<?= site_url('about/careers'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#7C3AED;"><i class="fa-solid fa-briefcase"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Careers</span>
+                                        <span class="db-dd-sub" style="display:block;">Open roles across tech &amp; finance</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('about/news-and-media'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon" style="color:#D97706;"><i class="fa-regular fa-newspaper"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">News &amp; Media</span>
+                                        <span class="db-dd-sub" style="display:block;">Announcements &amp; press releases</span>
+                                    </span>
+                                </a>
+                                <a href="<?= site_url('about/contact-us'); ?>" class="db-dd-link">
+                                    <span class="db-dd-icon"><i class="fa-regular fa-envelope"></i></span>
+                                    <span>
+                                        <span class="db-dd-title" style="display:block;">Contact Us</span>
+                                        <span class="db-dd-sub" style="display:block;">Reach support, sales &amp; founder desk</span>
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="db-dd-footer">
+                            <a href="<?= site_url('#testimonials'); ?>" style="color:#64748B;">Customer Stories &amp; Reviews</a>
+                            <a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1" style="color:#0B3558; font-weight:700;">
+                                Book Free Demo <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
                     </div>
                 </li>
             </ul>
@@ -228,8 +400,9 @@
                 Solutions <i class="fa-solid fa-chevron-down"></i>
             </button>
             <div class="db-mobile-sub">
+                <a href="<?= site_url('industries'); ?>" style="font-weight:700; color:#0B3558;">Accounting Software by Industry (<?= count($industries_catalog ?? []); ?>+)</a>
                 <a href="<?= site_url('solutions'); ?>" style="font-weight:700; color:#0B3558;">All Solutions Overview</a>
-                <?php foreach ($solutions_catalog as $sol) { ?>
+                <?php foreach (($featured_solutions ?? $solutions_catalog) as $sol) { ?>
                 <a href="<?= site_url('solutions/' . $sol['slug']); ?>"><?= e($sol['title']); ?></a>
                 <?php } ?>
             </div>
@@ -239,9 +412,17 @@
                 Resources <i class="fa-solid fa-chevron-down"></i>
             </button>
             <div class="db-mobile-sub">
-                <a href="<?= site_url('resources/blog'); ?>">Blog</a>
-                <a href="<?= site_url('resources/help-center'); ?>">Help Center</a>
+                <a href="<?= site_url('resources/blog'); ?>">Blogs</a>
+                <a href="<?= site_url('resources/knowledge-centre'); ?>">Knowledge Centre</a>
+                <a href="<?= site_url('resources/help-center'); ?>">Help Centre</a>
+                <a href="<?= site_url('resources/video-tutorials'); ?>">Video Tutorials</a>
+                <a href="<?= site_url('resources/free-business-tools'); ?>" style="font-weight:700; color:#0B3558;">Free Business Tools</a>
+                <a href="<?= site_url('resources/tools/gst-calculator'); ?>">&bull; GST Calculator</a>
+                <a href="<?= site_url('resources/tools/income-tax-calculator'); ?>">&bull; Income Tax Calculator</a>
+                <a href="<?= site_url('resources/tools/invoice-templates'); ?>">&bull; Invoice Templates (8 Layouts)</a>
                 <a href="<?= site_url('resources/faqs'); ?>">FAQs</a>
+                <a href="<?= site_url('resources/product-updates'); ?>">Product Updates</a>
+                <a href="<?= site_url('resources/webinars'); ?>">Webinars</a>
             </div>
         </div>
         <div class="db-mobile-group">
@@ -249,8 +430,11 @@
                 Partner With Us <i class="fa-solid fa-chevron-down"></i>
             </button>
             <div class="db-mobile-sub">
-                <a href="<?= site_url('#partner-program'); ?>">Channel Partner Program</a>
-                <a href="https://wa.me/919076690716?text=Hello%20DhanBooks%2C%20I%20would%20like%20to%20join%20the%20Channel%20Partner%20Program." target="_blank" rel="noopener">Become a Partner</a>
+                <a href="<?= site_url('channel-partner'); ?>">Channel Partner</a>
+                <a href="<?= site_url('partner/ca-partner'); ?>">CA Partner</a>
+                <a href="<?= site_url('partner/referral-partner'); ?>">Referral Partner</a>
+                <a href="<?= site_url('partner/technology-partner'); ?>">Technology Partner</a>
+                <a href="<?= site_url('partner/become-a-partner#become-a-partner'); ?>" style="font-weight:700; color:#0B3558;">Become a Partner</a>
                 <a href="<?= site_url('authentication/login'); ?>">Partner Login</a>
             </div>
         </div>
@@ -262,9 +446,12 @@
                 About <i class="fa-solid fa-chevron-down"></i>
             </button>
             <div class="db-mobile-sub">
-                <a href="<?= site_url('#why-dhanbooks'); ?>">About DhanBooks</a>
-                <a href="<?= site_url('#testimonials'); ?>">Testimonials</a>
-                <a href="<?= site_url('book-free-demo'); ?>" data-open-demo-modal="1">Contact &amp; Book Demo</a>
+                <a href="<?= site_url('about-us'); ?>">About Us</a>
+                <a href="<?= site_url('about/our-mission-and-vision'); ?>" style="font-weight:700; color:#0B3558;">Our Mission &amp; Vision</a>
+                <a href="<?= site_url('about/leadership-team'); ?>">Leadership Team</a>
+                <a href="<?= site_url('about/careers'); ?>">Careers</a>
+                <a href="<?= site_url('about/news-and-media'); ?>">News &amp; Media</a>
+                <a href="<?= site_url('about/contact-us'); ?>">Contact Us</a>
             </div>
         </div>
         <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
