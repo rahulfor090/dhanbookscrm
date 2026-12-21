@@ -4,11 +4,18 @@ defined('BASEPATH') or exit('No direct script access allowed');
 $CI = &get_instance();
 $currency = get_base_currency();
 $showing_subscribed_card = true;
+$CI->load->helper('dhanbooks_pricing');
+
+$active_cycle  = dhanbooks_get_invoice_billing_cycle($invoice ?? null, get_client_user_id());
+$cycle_pricing = dhanbooks_get_package_cycle_pricing($package, $active_cycle, $currency);
+$effective_base_price = (float) $cycle_pricing['price'];
 
 $custom_repeat = $package->metadata->invoice->recurring == 'custom';
 $interval = $custom_repeat ? $package->metadata->invoice->repeat_every_custom : $package->metadata->invoice->recurring;
 $interval_type = $custom_repeat ? $package->metadata->invoice->repeat_type_custom . 's' : 'months';
-$billing_cycle = strtolower(($interval > 1 ? $interval : '') . _l($interval > 1 ? "perfex_saas_" . $interval_type : "perfex_saas_" . $interval_type . '_singular'));
+$billing_cycle = $active_cycle === 'yearly' && empty($package->metadata->is_liftetime_deal)
+    ? strtolower(_l('perfex_saas_years_singular', '', false) ?: 'year')
+    : strtolower(($interval > 1 ? $interval : '') . _l($interval > 1 ? "perfex_saas_" . $interval_type : "perfex_saas_" . $interval_type . '_singular'));
 if (!empty($package->metadata->is_liftetime_deal))
     $billing_cycle = _l('perfex_saas_interval_lifetime');
 
@@ -98,7 +105,7 @@ if ($can_customize && $invoice && $invoice->subscription_id && ($invoice->subscr
             </h1>
             <div>
                 <span class="tw-bg-neutral-700 tw-text-lg tw-text-white badge badge-primary tw-font-bold">
-                    <?= app_format_money($package->price, $currency); ?>
+                    <?= app_format_money($effective_base_price, $currency); ?>
                     <span data-subtotal></span>
                     <small class="text-lowercase">/ <?= $billing_cycle; ?></small>
                 </span>
@@ -265,7 +272,7 @@ if ($can_customize && $invoice && $invoice->subscription_id && ($invoice->subscr
                             <tfoot>
                                 <tr>
                                     <th colspan="4"><?= _l('perfex_saas_base_price'); ?></th>
-                                    <td><span class="baseprice"><?= app_format_money($package->price, $currency); ?></span>
+                                    <td><span class="baseprice"><?= app_format_money($effective_base_price, $currency); ?></span>
                                     </td>
                                 </tr>
                                 <tr>
@@ -334,7 +341,7 @@ if ($can_customize && $invoice && $invoice->subscription_id && ($invoice->subscr
 
 <script>
     const billingCycle = "<?= $billing_cycle; ?>";
-    const basePrice = parseFloat(<?= $package->price; ?>);
+    const basePrice = parseFloat(<?= $effective_base_price; ?>);
     const discounts = <?= json_encode($discounts); ?>;
 
     const getDiscountedUnitPrice = (resources, unitPrice, newLimit) => {

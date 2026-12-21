@@ -712,11 +712,26 @@ class Dhanbooks_payment_model extends App_Model
                 ]);
             }
 
-            // 4. Determine billing cycle & validity dates from package metadata
+            // 4. Determine billing cycle & validity dates from order / invoice first, then package metadata
             $invMeta      = $package->metadata->invoice ?? new stdClass();
             $repeatEvery  = (int) ($invMeta->recurring === 'custom' ? ($invMeta->repeat_every_custom ?? 1) : ($invMeta->recurring ?? 1));
             $repeatType   = (string) ($invMeta->recurring === 'custom' ? ($invMeta->repeat_type_custom ?? 'month') : 'month');
             $billingCycle = ($repeatType === 'year' || ($repeatType === 'month' && $repeatEvery >= 12)) ? 'yearly' : 'monthly';
+
+            $invRecType = strtolower((string) ($invoice->recurring_type ?? ''));
+            $invRecVal  = (int) ($invoice->recurring ?? 0);
+            if (($order && strtolower((string) ($order->billing_cycle ?? '')) === 'yearly')
+                || $invRecType === 'year'
+                || ($invRecType === 'month' && $invRecVal >= 12)
+                || ($invRecType === '' && $invRecVal >= 12)
+            ) {
+                $billingCycle = 'yearly';
+                $repeatType   = 'year';
+                $repeatEvery  = ($invRecType === 'year' && $invRecVal >= 1) ? $invRecVal : 1;
+            }
+            if ($repeatEvery < 1) {
+                $repeatEvery = 1;
+            }
             $endsAt       = gmdate('Y-m-d H:i:s', strtotime("+{$repeatEvery} {$repeatType}"));
 
             // 5. Update dhanbooks_user_subscriptions for client and all client's tenant companies

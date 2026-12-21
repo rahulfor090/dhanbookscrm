@@ -338,3 +338,151 @@ if (!function_exists('dhanbooks_render_comparison_badge')) {
         return ['type' => 'text', 'text' => $val];
     }
 }
+
+if (!function_exists('dhanbooks_get_package_cycle_pricing')) {
+    /**
+     * Resolve effective price and Perfex invoice recurring metadata for a package & billing cycle ('monthly'|'yearly').
+     * Preserves packages that are natively configured as yearly or lifetime in Perfex SaaS.
+     *
+     * @param object|null $package
+     * @param string      $billing_cycle
+     * @param object|null $base_currency
+     * @return array
+     */
+    function dhanbooks_get_package_cycle_pricing($package, $billing_cycle = 'monthly', $base_currency = null)
+    {
+        $requested = strtolower(trim((string) $billing_cycle)) === 'yearly' ? 'yearly' : 'monthly';
+        $ui        = dhanbooks_extract_package_ui_meta($package, $base_currency);
+
+        $invMeta       = $package->metadata->invoice ?? new stdClass();
+        $rawRecurring  = $invMeta->recurring ?? '1';
+        $customRepeat  = ($rawRecurring === 'custom');
+        $repeatEvery   = $customRepeat ? (int) ($invMeta->repeat_every_custom ?? 1) : (int) $rawRecurring;
+        $repeatType    = $customRepeat ? (string) ($invMeta->repeat_type_custom ?? 'month') : 'month';
+        if ($repeatEvery < 1) {
+            $repeatEvery = 1;
+        }
+
+        $isLifetime      = !empty($package->metadata->is_liftetime_deal);
+        $isNativeYearly  = ($repeatType === 'year' || ($repeatType === 'month' && $repeatEvery >= 12));
+        $nativePrice     = (float) ($package->price ?? 0);
+
+        if ($isLifetime) {
+            return [
+                'cycle'               => 'lifetime',
+                'price'               => $nativePrice,
+                'original_price'      => 0,
+                'monthly_equiv'       => $nativePrice,
+                'savings'             => 0,
+                'discount_pct'        => 0,
+                'recurring'           => $rawRecurring,
+                'repeat_every_custom' => $invMeta->repeat_every_custom ?? '',
+                'repeat_type_custom'  => $invMeta->repeat_type_custom ?? '',
+                'interval_label'      => _l('perfex_saas_interval_lifetime'),
+                'description_suffix'  => '',
+                'ui'                  => $ui,
+            ];
+        }
+
+        if ($requested === 'yearly') {
+            $yearlyPrice = $isNativeYearly
+                ? $nativePrice
+                : ((float) $ui['annual_price'] > 0 ? (float) $ui['annual_price'] : ($nativePrice > 0 ? round($nativePrice * 12, 2) : 0));
+            $origAnnual  = (float) ($ui['annual_original_price'] > 0 ? $ui['annual_original_price'] : ($nativePrice > 0 ? round($nativePrice * 12, 2) : 0));
+            $savings     = ($origAnnual > $yearlyPrice && $yearlyPrice > 0) ? round($origAnnual - $yearlyPrice, 2) : 0;
+            $discountPct = ($origAnnual > 0 && $savings > 0) ? (int) round(($savings / $origAnnual) * 100) : (int) ($ui['discount_pct'] ?? 0);
+            $monthlyEquiv = $yearlyPrice > 0 ? round($yearlyPrice / 12, 2) : 0;
+
+            return [
+                'cycle'               => 'yearly',
+                'price'               => $yearlyPrice,
+                'original_price'      => $origAnnual,
+                'monthly_equiv'       => $monthlyEquiv,
+                'savings'             => $savings,
+                'discount_pct'        => $discountPct,
+                'recurring'           => 'custom',
+                'repeat_every_custom' => '1',
+                'repeat_type_custom'  => 'year',
+                'interval_label'      => 'year',
+                'description_suffix'  => ' (Yearly)',
+                'ui'                  => $ui,
+            ];
+        }
+
+        $monthlyPrice = (float) ($ui['monthly_price'] > 0 ? $ui['monthly_price'] : $nativePrice);
+        if ($isNativeYearly && $monthlyPrice <= 0 && $nativePrice > 0) {
+            $monthlyPrice = round($nativePrice / 12, 2);
+        }
+        $monthlyOrig  = (float) ($ui['monthly_original_price'] ?? 0);
+
+        return [
+            'cycle'               => 'monthly',
+            'price'               => $monthlyPrice,
+            'original_price'      => $monthlyOrig,
+            'monthly_equiv'       => $monthlyPrice,
+            'savings'             => (float) ($ui['annual_savings'] ?? 0),
+            'discount_pct'        => (int) ($ui['discount_pct'] ?? 0),
+            'recurring'           => $isNativeYearly ? '1' : $rawRecurring,
+            'repeat_every_custom' => $isNativeYearly ? '' : ($invMeta->repeat_every_custom ?? ''),
+            'repeat_type_custom'  => $isNativeYearly ? '' : ($invMeta->repeat_type_custom ?? ''),
+            'interval_label'      => 'month',
+            'description_suffix'  => '',
+            'ui'                  => $ui,
+        ];
+    }
+}
+
+if (!function_exists('dhanbooks_get_invoice_billing_cycle')) {
+    /**
+     * Determine whether an invoice or active client trial is on 'monthly' or 'yearly' billing.
+     *
+     * @param object|null $invoice
+     * @param int|null    $clientid
+     * @return string 'monthly'|'yearly'
+     */
+    function dhanbooks_get_invoice_billing_cycle($invoice = null, $clientid = null)
+    {
+        if (!empty($invoice->on_trial)) {
+            $cid = (int) ($clientid ?: ($invoice->clientid ?? ($invoice->tuserid ?? 0)));
+            if ($cid > 0 && function_exists('perfex_saas_get_or_save_client_metadata')) {
+                $meta = perfex_saas_get_or_save_client_metadata($cid);
+                if (!empty($meta['trial_billing_cycle']) && strtolower((string) $meta['trial_billing_cycle']) === 'yearly') {
+                    return 'yearly';
+                }
+            }
+            $invMeta = $invoice->metadata->invoice ?? null;
+            if ($invMeta) {
+                $rt = $invMeta->recurring === 'custom' ? ($invMeta->repeat_type_custom ?? 'month') : 'month';
+                $re = (int) ($invMeta->recurring === 'custom' ? ($invMeta->repeat_every_custom ?? 1) : $invMeta->recurring);
+                if ($rt === 'year' || ($rt === 'month' && $re >= 12)) {
+                    return 'yearly';
+                }
+            }
+            return 'monthly';
+        }
+
+        if ($invoice && !empty($invoice->id) && (int) $invoice->id !== PHP_INT_MAX) {
+            $rt = strtolower((string) ($invoice->recurring_type ?? ''));
+            $rc = (int) ($invoice->recurring ?? 0);
+            if ($rt === 'year' || ($rt === 'month' && $rc >= 12) || ($rt === '' && $rc >= 12)) {
+                return 'yearly';
+            }
+
+            $CI = function_exists('get_instance') ? get_instance() : null;
+            if ($CI && isset($CI->db)) {
+                $ordersTbl = (function_exists('perfex_saas_master_db_prefix') ? perfex_saas_master_db_prefix() : db_prefix()) . 'dhanbooks_subscription_orders';
+                if ($CI->db->table_exists($ordersTbl)) {
+                    $row = $CI->db->select('billing_cycle')
+                        ->where('invoice_id', (int) $invoice->id)
+                        ->get($ordersTbl)
+                        ->row();
+                    if ($row && strtolower((string) $row->billing_cycle) === 'yearly') {
+                        return 'yearly';
+                    }
+                }
+            }
+        }
+
+        return 'monthly';
+    }
+}

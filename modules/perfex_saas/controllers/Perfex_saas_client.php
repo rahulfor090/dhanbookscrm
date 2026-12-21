@@ -136,7 +136,11 @@ class Perfex_saas_client extends ClientsController
         }
 
         $clientid = (int)get_client_user_id();
-        $service = $this->subscribeToPackage($clientid, $packageslug);
+        $cycle = strtolower(trim((string) $this->input->get('cycle', true)));
+        if (!in_array($cycle, ['monthly', 'yearly'], true)) {
+            $cycle = '';
+        }
+        $service = $this->subscribeToPackage($clientid, $packageslug, $cycle);
         $status = isset($service['error']) ? 'danger' : 'success';
         $message = $service['error'] ?? $service['success'] ?? '';
         $redirect_url = empty($service['redirect'] ?? '') ? $this->redirect_url : $service['redirect'];

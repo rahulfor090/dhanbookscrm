@@ -46,14 +46,20 @@ trait Tenant_trait
      * @param string $packageslug
      * @return array
      */
-    public function subscribeToPackage(int $clientid, string $packageslug)
+    public function subscribeToPackage(int $clientid, string $packageslug, string $billing_cycle = '')
     {
         try {
 
             $invoice = null;
             $package = $this->perfex_saas_model->get_entity_by_slug('packages', $packageslug);
-            if (!empty($package->id ?? ''))
-                $invoice = (object)$this->perfex_saas_model->generate_company_invoice($clientid, $package->id);
+            if (!empty($package->id ?? '')) {
+                $extraCustomData = [];
+                $cycleClean = strtolower(trim($billing_cycle));
+                if (in_array($cycleClean, ['monthly', 'yearly'], true)) {
+                    $extraCustomData['billing_cycle'] = $cycleClean;
+                }
+                $invoice = (object)$this->perfex_saas_model->generate_company_invoice($clientid, $package->id, $extraCustomData);
+            }
 
             if (isset($invoice->action_url))
                 return array_merge(['redirect' => $invoice->action_url], (array)$invoice);

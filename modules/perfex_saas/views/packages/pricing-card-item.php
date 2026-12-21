@@ -14,6 +14,8 @@ if (!empty($invoice))
 else
     $disabled_default_modules = perfex_saas_alias_disabled_default_modules((array)($package->metadata->disabled_default_modules ?? []));
 
+$CI->load->helper('dhanbooks_pricing');
+
 $custom_repeat = $package->metadata->invoice->recurring == 'custom';
 $interval = $custom_repeat ? $package->metadata->invoice->repeat_every_custom : $package->metadata->invoice->recurring;
 $interval_type = $custom_repeat ? $package->metadata->invoice->repeat_type_custom . 's' : 'months';
@@ -28,6 +30,19 @@ if (!empty($package->metadata->is_liftetime_deal))
 else
     $interval_title .= ' ' . _l($interval > 1 ? "perfex_saas_" . $interval_type : "perfex_saas_" . $interval_type . '_singular');
 
+$pkg_cycle_monthly = dhanbooks_get_package_cycle_pricing($package, 'monthly', $currency);
+$pkg_cycle_yearly  = dhanbooks_get_package_cycle_pricing($package, 'yearly', $currency);
+$has_cycle_toggle  = !empty($enable_cycle_toggle) && empty($package->metadata->is_liftetime_deal);
+$cur_selected_cycle = $selected_billing_cycle ?? 'monthly';
+$client_active_cycle = $active_billing_cycle ?? 'monthly';
+$active_card_cycle  = $showing_subscribed_card ? $client_active_cycle : 'monthly';
+$single_display_pricing = $active_card_cycle === 'yearly' ? $pkg_cycle_yearly : $pkg_cycle_monthly;
+$single_interval_label  = $showing_subscribed_card && $client_active_cycle === 'yearly' && empty($package->metadata->is_liftetime_deal)
+    ? _l('perfex_saas_years_singular')
+    : $interval_title;
+$current_invoice_compare_price = !empty($invoice)
+    ? ((float) ($invoice->subtotal ?? $invoice->price ?? 0))
+    : 0;
 ?>
 
 <div class=" panel_s tw-p-4 tw-py-2
@@ -44,14 +59,55 @@ else
             <i class="fa fa-check-circle text-success"></i>
             <?php endif; ?>
         </h3>
+        <?php if ($has_cycle_toggle) : ?>
+        <div data-cycle-panel="monthly" style="<?= $cur_selected_cycle === 'monthly' ? '' : 'display:none;'; ?>">
+            <div>
+                <span class="tw-bg-neutral-700 tw-text-lg tw-text-white badge badge-primary tw-font-bold">
+                    <?= app_format_money($pkg_cycle_monthly['price'], $currency); ?>
+                    <small class="text-lowercase">/ <?= e(trim($interval_title)); ?></small>
+                </span>
+            </div>
+            <?php if ((float) $pkg_cycle_yearly['price'] > 0) : ?>
+            <div class="db-client-cycle-hint">
+                Or <?= app_format_money($pkg_cycle_yearly['price'], $currency); ?>/year
+                <?php if ((int) $pkg_cycle_yearly['discount_pct'] > 0) : ?>
+                (Save <?= (int) $pkg_cycle_yearly['discount_pct']; ?>%)
+                <?php endif; ?>
+                &middot; <a href="#" data-db-switch-cycle="yearly">View Yearly</a>
+            </div>
+            <?php endif; ?>
+        </div>
+        <div data-cycle-panel="yearly" style="<?= $cur_selected_cycle === 'yearly' ? '' : 'display:none;'; ?>">
+            <div>
+                <?php if ((float) $pkg_cycle_yearly['original_price'] > (float) $pkg_cycle_yearly['price']) : ?>
+                <del class="tw-text-muted tw-mr-1" style="font-size:13px;"><?= app_format_money($pkg_cycle_yearly['original_price'], $currency); ?></del>
+                <?php endif; ?>
+                <span class="tw-bg-neutral-700 tw-text-lg tw-text-white badge badge-primary tw-font-bold">
+                    <?= app_format_money($pkg_cycle_yearly['price'], $currency); ?>
+                    <small class="text-lowercase">/ <?= e(_l('perfex_saas_years_singular', '', false) ?: 'year'); ?></small>
+                </span>
+            </div>
+            <div class="db-client-yearly-meta">
+                <span><?= app_format_money($pkg_cycle_yearly['monthly_equiv'], $currency); ?> / month &bull; Billed annually</span>
+            </div>
+            <?php if ((float) $pkg_cycle_yearly['savings'] > 0) : ?>
+            <div>
+                <span class="db-client-yearly-save">
+                    Save <?= app_format_money($pkg_cycle_yearly['savings'], $currency); ?> / year<?= (int) $pkg_cycle_yearly['discount_pct'] > 0 ? ' (' . (int) $pkg_cycle_yearly['discount_pct'] . '% off)' : ''; ?>
+                </span>
+            </div>
+            <?php endif; ?>
+        </div>
+        <?php else : ?>
         <div>
             <span class="tw-bg-neutral-700 tw-text-lg tw-text-white badge badge-primary tw-font-bold">
-                <?= app_format_money($package->price, $currency); ?>
+                <?= app_format_money($showing_subscribed_card ? $single_display_pricing['price'] : $package->price, $currency); ?>
                 <small class="text-lowercase">/
-                    <?= $interval_title; ?>
+                    <?= $single_interval_label; ?>
                 </small>
             </span>
         </div>
+        <?php endif; ?>
 
         <div class="tw-mt-2 tw-mb-4"><?= @html_purify($package->description); ?></div>
 
@@ -98,6 +154,63 @@ else
 
     <div class="panel_footer tw-flex tw-justify-center tw-mt-4">
 
+        <?php if ($has_cycle_toggle) : ?>
+            <?php foreach (['monthly' => $pkg_cycle_monthly, 'yearly' => $pkg_cycle_yearly] as $cycleKey => $cycleData) :
+                $isCurrentCycleMatch = $subscribed && ($client_active_cycle === $cycleKey);
+                $isSwitchCycleSamePkg = $subscribed && ($client_active_cycle !== $cycleKey);
+                $cycleSelectUrl = base_url('clients/packages/' . $package->slug . '/select?cycle=' . $cycleKey);
+                $cycleVisibleStyle = ($cur_selected_cycle === $cycleKey) ? '' : 'display:none;';
+            ?>
+            <div data-cycle-panel="<?= e($cycleKey); ?>" style="<?= $cycleVisibleStyle; ?>">
+                <?php if (empty($invoice) && $_can_trial) : ?>
+
+                <a href="<?= $cycleSelectUrl; ?>" class="btn btn-primary tw-text-wrap">
+                    <?= $package->trial_period > 0 ? _l('perfex_saas_start_trial', $package->trial_period) : _l('perfex_saas_subscribe') . ($cycleKey === 'yearly' ? ' (Yearly)' : ''); ?>
+                </a>
+
+                <?php elseif ($isCurrentCycleMatch || ($subscribed && $on_trial && $cycleKey === 'monthly' && $client_active_cycle !== 'yearly')) : ?>
+
+                <div class="tw-flex tw-flex-col">
+                    <?php if ($on_trial) : ?>
+                    <a href="<?= base_url('clients/packages/' . $invoice->slug . '/select?cycle=' . $cycleKey); ?>"
+                        class="btn btn-danger tw-text-wrap"
+                        onclick="return confirm('<?= perfex_saas_ecape_js_attr(_l('perfex_saas_upgrade_confirm_text')); ?>')">
+                        <i class="fa fa-check"></i>
+                        <?= $days_left > 0 ? _l('perfex_saas_view_subscription_invoice_trial', $days_left) : _l('perfex_saas_view_subscription_trial_over'); ?>
+                    </a>
+                    <?php else : ?>
+                    <?php require('next_invoice_date.php'); ?>
+                    <?php endif ?>
+                    <?php if ($can_customize) : ?>
+                    <a href="<?= base_url('clients/my_account'); ?>" class="btn btn-info mtop10">
+                        <i class="fa fa-cogs"></i>
+                        <?= _l('perfex_saas_pricing_customize'); ?>
+                    </a>
+                    <?php endif ?>
+                    <?php if ((int)get_option('perfex_saas_allow_customer_cancel_subscription') && !$on_trial) : ?>
+                    <?php require(__DIR__ . '/../includes/cancel_subscription_button.php'); ?>
+                    <?php endif ?>
+                </div>
+
+                <?php elseif ($isSwitchCycleSamePkg) : ?>
+
+                <a onclick="return confirm('<?= perfex_saas_ecape_js_attr(_l('perfex_saas_upgrade_confirm_text')); ?>')"
+                    href="<?= $cycleSelectUrl; ?>" class="btn btn-primary">
+                    <?= $cycleKey === 'yearly' ? 'Switch to Yearly' : 'Switch to Monthly'; ?>
+                </a>
+
+                <?php else : ?>
+
+                <a onclick="return confirm('<?= perfex_saas_ecape_js_attr(_l('perfex_saas_upgrade_confirm_text')); ?>')"
+                    href="<?= $cycleSelectUrl; ?>" class="btn btn-primary">
+                    <?= empty($invoice) ? _l('perfex_saas_subscribe') : ((float) $cycleData['price'] >= $current_invoice_compare_price ? _l('perfex_saas_upgrade') : _l('perfex_saas_downgrade')); ?>
+                </a>
+
+                <?php endif ?>
+            </div>
+            <?php endforeach; ?>
+        <?php else : ?>
+
         <?php if (empty($invoice) && $_can_trial) : ?>
 
         <a href="<?= base_url('clients/packages/' . $package->slug . '/select'); ?>"
@@ -140,6 +253,7 @@ else
             <?= empty($invoice) ? _l('perfex_saas_subscribe') : ($package->price >= ($invoice->price ?? 0) ? _l('perfex_saas_upgrade') : _l('perfex_saas_downgrade')); ?>
         </a>
 
+        <?php endif ?>
         <?php endif ?>
 
     </div>

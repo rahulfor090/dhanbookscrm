@@ -14,6 +14,8 @@ trait Perfex_saas_subscription_trait
      */
     public function generate_company_invoice($clientid, $packageid, $extra_custom_data = [])
     {
+        $this->load->helper('dhanbooks_pricing');
+
         $package = $this->packages($packageid);
 
         $metadata = $package->metadata;
@@ -24,6 +26,21 @@ trait Perfex_saas_subscription_trait
         $trial_period = (int)$package->trial_period;
 
         $client_metadata = (object)perfex_saas_get_or_save_client_metadata($clientid);
+        $explicit_cycle = '';
+        if (is_array($extra_custom_data) && isset($extra_custom_data['billing_cycle'])) {
+            $cand = strtolower(trim((string) $extra_custom_data['billing_cycle']));
+            if (in_array($cand, ['monthly', 'yearly'], true)) {
+                $explicit_cycle = $cand;
+            }
+            unset($extra_custom_data['billing_cycle']);
+        }
+        $requested_cycle = $explicit_cycle !== ''
+            ? $explicit_cycle
+            : (strtolower((string) ($client_metadata->trial_billing_cycle ?? '')) === 'yearly' ? 'yearly' : 'monthly');
+        $cycle_pricing   = dhanbooks_get_package_cycle_pricing($package, $requested_cycle, get_base_currency());
+        $effective_cycle = $cycle_pricing['cycle'] === 'yearly' ? 'yearly' : ($cycle_pricing['cycle'] === 'lifetime' ? 'lifetime' : 'monthly');
+        $effective_price = (float) $cycle_pricing['price'];
+
         $on_trial = isset($old_invoice->on_trial) && $old_invoice->on_trial;
         $can_trial = empty($old_invoice->id) && $trial_period > 0 && empty($client_metadata->trial_package_id) && empty($client_metadata->last_cancelled_invoice);
 
@@ -38,6 +55,7 @@ trait Perfex_saas_subscription_trait
                     'trial_period_start' => $date,
                     'trial_period_ends' => date('Y-m-d', strtotime("+$trial_period days")),
                     'trial_package_id' => $packageid,
+                    'trial_billing_cycle' => $effective_cycle,
                     'trial_cancelled' => '',
                     'last_cancelled_invoice' => '',
                     'subscription_id' => '',
@@ -94,7 +112,8 @@ trait Perfex_saas_subscription_trait
                 }
             }
 
-            // Ensure package changing
+            // Ensure package or billing cycle is actually changing
+            $old_cycle = dhanbooks_get_invoice_billing_cycle($old_invoice, $clientid);
             if ($old_invoice->{perfex_saas_column('packageid')} == $packageid) {
 
                 if ($on_trial) {
@@ -102,9 +121,14 @@ trait Perfex_saas_subscription_trait
                     // Cancel trial
                     perfex_saas_get_or_save_client_metadata(
                         $clientid,
-                        ['trial_cancelled' => 'true']
+                        [
+                            'trial_cancelled'     => 'true',
+                            'trial_billing_cycle' => $effective_cycle,
+                        ]
                     );
                     $on_trial = false;
+                } elseif ($old_cycle !== $effective_cycle) {
+                    // Allow switching between Monthly and Yearly on the same tier
                 } else {
 
                     throw new \Exception(_l("perfex_saas_no_change_detected"), 1);
@@ -126,6 +150,7 @@ trait Perfex_saas_subscription_trait
                         [
                             'trial_period_ends' => date('Y-m-d', strtotime("+$left_trial_period days")),
                             'trial_package_id' => $packageid,
+                            'trial_billing_cycle' => $effective_cycle,
                             'last_cancelled_invoice' => '',
                             'subscription_id' => '',
                         ]
@@ -191,16 +216,16 @@ trait Perfex_saas_subscription_trait
         $new_items = [
             [
                 "order" => "1",
-                "description" => _l('perfex_saas_invoice_desc_subscription', $package->name),
+                "description" => _l('perfex_saas_invoice_desc_subscription', $package->name) . $cycle_pricing['description_suffix'],
                 "long_description" => "",
                 "qty" => "1",
                 "unit" => "",
-                "rate" => $package->price,
+                "rate" => $effective_price,
                 "taxname" => $taxes
             ]
         ];
 
-        $subtotal = $package->price;
+        $subtotal = $effective_price;
 
         // Add old customization items
         if ($old_customization && !empty($old_customization->invoice_items)) {
@@ -217,9 +242,9 @@ trait Perfex_saas_subscription_trait
             "allowed_payment_modes" => $payment_modes,
             "currency" => get_base_currency()->id,
             "sale_agent" => $metadata->invoice->sale_agent ?? "",
-            "recurring" => $metadata->invoice->recurring ?? "1",
-            "repeat_every_custom" => $metadata->invoice->repeat_every_custom ?? "",
-            "repeat_type_custom" => $metadata->invoice->repeat_type_custom ?? "",
+            "recurring" => $cycle_pricing['recurring'],
+            "repeat_every_custom" => $cycle_pricing['repeat_every_custom'],
+            "repeat_type_custom" => $cycle_pricing['repeat_type_custom'],
             "show_quantity_as" => "1",
             "newitems" => $new_items,
             "subtotal" => $subtotal,
@@ -287,6 +312,7 @@ trait Perfex_saas_subscription_trait
             'client_id'         => (int)$clientid,
             'from_package_id'   => (int)($old_invoice->{perfex_saas_column('packageid')} ?? 0),
             'target_package_id' => (int)$packageid,
+            'billing_cycle'     => $effective_cycle === 'yearly' ? 'yearly' : 'monthly',
             'amount'            => (float)$data['total'],
             'currency'          => $baseCurrencyName ?: 'INR',
             'status'            => ($data['total'] == 0) ? 'Paid' : 'Unpaid',
@@ -331,21 +357,26 @@ trait Perfex_saas_subscription_trait
      */
     public function update_company_invoice($invoice, $clientid, $custom_limitations)
     {
+        $this->load->helper('dhanbooks_pricing');
+
         $package = $this->packages($invoice->{perfex_saas_column('packageid')});
         $metadata = $package->metadata;
         $client = $this->clients_model->get($clientid);
 
+        $active_cycle  = dhanbooks_get_invoice_billing_cycle($invoice, $clientid);
+        $cycle_pricing = dhanbooks_get_package_cycle_pricing($package, $active_cycle, get_base_currency());
+
         // Update invoice with new items
         $taxes = $metadata->invoice->taxname ?? [];
-        $subtotal = (float)$package->price;
+        $subtotal = (float)$cycle_pricing['price'];
         $new_items = [
             [
                 "order" => "1",
-                "description" => _l('perfex_saas_invoice_desc_subscription', $package->name),
+                "description" => _l('perfex_saas_invoice_desc_subscription', $package->name) . $cycle_pricing['description_suffix'],
                 "long_description" => "",
                 "qty" => "1",
                 "unit" => "",
-                "rate" => $package->price,
+                "rate" => $cycle_pricing['price'],
                 "taxname" => $taxes
             ]
         ];
@@ -432,9 +463,9 @@ trait Perfex_saas_subscription_trait
             "allowed_payment_modes" => $payment_modes,
             "currency" => get_base_currency()->id,
             "sale_agent" => $metadata->invoice->sale_agent ?? "",
-            "recurring" => $metadata->invoice->recurring ?? "1",
-            "repeat_every_custom" => $metadata->invoice->repeat_every_custom ?? "",
-            "repeat_type_custom" => $metadata->invoice->repeat_type_custom ?? "",
+            "recurring" => $cycle_pricing['recurring'],
+            "repeat_every_custom" => $cycle_pricing['repeat_every_custom'],
+            "repeat_type_custom" => $cycle_pricing['repeat_type_custom'],
 
             "show_quantity_as" => "1",
             "newitems" => $new_items,
