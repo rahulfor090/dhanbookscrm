@@ -146,7 +146,7 @@ class Website_content extends AdminController
         }
 
         $this->load->model('dhanbooks_subscription_model');
-        $roleMap       = $this->dhanbooks_subscription_model->ensure_rbac_roles();
+        $roleMap       = $this->dhanbooks_subscription_model->ensure_standard_roles();
         $bloggerRoleId = (int) ($roleMap['blogger'] ?? 0);
 
         if ($this->input->post()) {
