@@ -795,6 +795,7 @@ img { max-width: 100%; display: block; }
 .db-search-box {
   display: flex;
   gap: 10px;
+  width: 100%;
   max-width: 620px;
   background: #FFFFFF;
   padding: 7px;
@@ -804,6 +805,8 @@ img { max-width: 100%; display: block; }
 }
 .db-search-box input, .db-search-box select {
   flex: 1;
+  width: 100%;
+  min-width: 0;
   border: 0;
   outline: none;
   padding: 10px 12px;
@@ -811,6 +814,7 @@ img { max-width: 100%; display: block; }
   font-size: 0.94rem;
   color: var(--db-ink);
   background: transparent;
+  text-overflow: ellipsis;
 }
 
 .db-btn-sm { padding: 8px 14px; font-size: 0.84rem; border-radius: 9px; }
@@ -849,11 +853,13 @@ img { max-width: 100%; display: block; }
 .db-mbb-toggle-area {
   display: flex;
   justify-content: center;
-  margin: 22px 0 38px;
+  margin: 28px 0 38px;
+  padding: 0 8px;
 }
 .db-mbb-toggle {
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(128px, 1fr));
+  max-width: 100%;
   background: #4353B7;
   border: 2px solid #4353B7;
   border-radius: 10px;
@@ -880,7 +886,7 @@ img { max-width: 100%; display: block; }
 }
 .db-mbb-save-pill {
   position: absolute;
-  top: -17px;
+  top: -21px;
   left: 50%;
   transform: translateX(-50%);
   background: #059669;
@@ -1386,8 +1392,14 @@ img { max-width: 100%; display: block; }
 
 /* Responsive */
 @media (max-width: 1140px) {
-  .db-nav-links, .db-nav-actions { display: none; }
-  .db-mobile-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .db-nav-links { display: none; }
+  .db-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .db-mobile-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 }
 @media (max-width: 1024px) {
   .db-hero-grid, .db-grid-3, .db-grid-4, .db-footer-grid, .db-mbb-grid.is-cols-4 { grid-template-columns: repeat(2, 1fr); }
@@ -1402,6 +1414,47 @@ img { max-width: 100%; display: block; }
   .db-section { padding: 56px 0; }
   .db-cta-band { padding: 34px 24px; }
   .db-search-box { flex-direction: column; }
+  .db-nav-actions .db-btn-demo-nav { display: none; }
+}
+@media (max-width: 640px) {
+  .db-container { padding: 0 14px; }
+  .db-nav-inner { height: 64px; gap: 8px; }
+  .db-brand img { height: 32px !important; max-width: 118px !important; }
+  .db-nav-actions { gap: 6px; }
+  .db-nav-actions .db-btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+  .db-nav-actions .db-nav-cta-arrow { display: none; }
+  .db-mobile-toggle { width: 36px; height: 36px; font-size: 1rem; }
+  .db-mbb-toggle-area { margin: 18px 0 28px; padding: 0; width: 100%; }
+  .db-mbb-toggle {
+    display: flex;
+    width: 100%;
+    max-width: 348px;
+    grid-template-columns: none;
+  }
+  .db-mbb-toggle-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px 8px;
+    font-size: 0.86rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .db-mbb-save-pill {
+    position: static;
+    transform: none;
+    top: auto;
+    left: auto;
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    box-shadow: none;
+    flex-shrink: 0;
+    line-height: 1.25;
+  }
+  .db-search-box { max-width: 100%; }
+  .db-search-box input { padding: 9px 10px; font-size: 0.88rem; }
 }
 
 /* Book Free Demo Modal & Calendar Widget */

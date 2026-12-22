@@ -1028,4 +1028,116 @@ class Website extends App_Controller
         $this->session->set_flashdata(!empty($res['success']) ? 'contact_success' : 'contact_error', $res['message']);
         redirect(site_url('about/contact-us'));
     }
+
+    // ==================== XML SITEMAP ====================
+
+    public function sitemap()
+    {
+        $entries = [];
+        $today   = date('Y-m-d');
+
+        $addUrl = function ($path, $priority = '0.7', $changefreq = 'weekly', $lastmod = '') use (&$entries, $today) {
+            $loc = $path === '' ? site_url() : site_url(ltrim($path, '/'));
+            if (isset($entries[$loc])) {
+                return;
+            }
+            $entries[$loc] = [
+                'loc'        => $loc,
+                'lastmod'    => $lastmod !== '' ? $lastmod : $today,
+                'changefreq' => $changefreq,
+                'priority'   => $priority,
+            ];
+        };
+
+        // Core public marketing pages
+        $addUrl('', '1.0', 'daily');
+        $addUrl('solutions', '0.9', 'weekly');
+        $addUrl('industries', '0.9', 'weekly');
+        $addUrl('pricing', '0.9', 'weekly');
+        $addUrl('book-free-demo', '0.9', 'weekly');
+
+        // Partner pages
+        $addUrl('channel-partner', '0.8', 'weekly');
+        $addUrl('partner/channel-partner', '0.7', 'monthly');
+        $addUrl('partner/ca-partner', '0.7', 'monthly');
+        $addUrl('partner/referral-partner', '0.7', 'monthly');
+        $addUrl('partner/technology-partner', '0.7', 'monthly');
+        $addUrl('partner/become-a-partner', '0.7', 'monthly');
+
+        // About & Company pages
+        $addUrl('about-us', '0.8', 'monthly');
+        $addUrl('about/our-mission-and-vision', '0.8', 'monthly');
+        $addUrl('about/leadership-team', '0.7', 'monthly');
+        $addUrl('about/careers', '0.7', 'monthly');
+        $addUrl('about/news-and-media', '0.7', 'weekly');
+        $addUrl('about/contact-us', '0.7', 'monthly');
+
+        // Resources & Free Tools
+        $addUrl('resources/blog', '0.8', 'daily');
+        $addUrl('resources/knowledge-centre', '0.8', 'weekly');
+        $addUrl('resources/help-center', '0.8', 'weekly');
+        $addUrl('resources/video-tutorials', '0.7', 'weekly');
+        $addUrl('resources/free-business-tools', '0.8', 'weekly');
+        $addUrl('resources/tools/gst-calculator', '0.8', 'monthly');
+        $addUrl('resources/tools/income-tax-calculator', '0.8', 'monthly');
+        $addUrl('resources/tools/invoice-templates', '0.8', 'monthly');
+        $addUrl('resources/faqs', '0.7', 'weekly');
+        $addUrl('resources/product-updates', '0.7', 'weekly');
+        $addUrl('resources/webinars', '0.7', 'weekly');
+
+        // Legal pages
+        $addUrl('privacy-policy', '0.4', 'yearly');
+        $addUrl('terms-and-conditions', '0.4', 'yearly');
+        $addUrl('refund-and-cancellation-policy', '0.4', 'yearly');
+
+        // All Solution detail pages
+        foreach ($this->website_content_model->get_solutions_catalog() as $sol) {
+            if (!empty($sol['slug'])) {
+                $addUrl('solutions/' . $sol['slug'], '0.7', 'monthly');
+            }
+        }
+
+        // All Industry detail pages
+        foreach ($this->website_content_model->get_industries_catalog() as $ind) {
+            if (!empty($ind['slug'])) {
+                $addUrl('industries/' . $ind['slug'], '0.7', 'monthly');
+            }
+        }
+
+        // All Published Blog posts (live from DB)
+        foreach ($this->website_content_model->get_blogs([], true) as $post) {
+            if (empty($post['slug'])) {
+                continue;
+            }
+            $lm = !empty($post['updated_at'])
+                ? date('Y-m-d', strtotime($post['updated_at']))
+                : (!empty($post['published_at']) ? date('Y-m-d', strtotime($post['published_at'])) : $today);
+            $addUrl('resources/blog/' . $post['slug'], '0.8', 'weekly', $lm);
+        }
+
+        // All Public Knowledge Base categories & articles
+        foreach ($this->website_content_model->get_help_center_groups() as $group) {
+            if (!empty($group['group_slug'])) {
+                $addUrl('resources/help-center/category/' . $group['group_slug'], '0.6', 'weekly');
+            }
+            foreach (($group['articles'] ?? []) as $art) {
+                if (!empty($art['slug'])) {
+                    $addUrl('resources/help-center/article/' . $art['slug'], '0.6', 'monthly');
+                }
+            }
+        }
+
+        header('Content-Type: application/xml; charset=utf-8');
+        echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        echo "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+        foreach ($entries as $item) {
+            echo "  <url>\n";
+            echo '    <loc>' . htmlspecialchars($item['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</loc>\n";
+            echo '    <lastmod>' . htmlspecialchars($item['lastmod'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</lastmod>\n";
+            echo '    <changefreq>' . htmlspecialchars($item['changefreq'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</changefreq>\n";
+            echo '    <priority>' . htmlspecialchars($item['priority'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</priority>\n";
+            echo "  </url>\n";
+        }
+        echo "</urlset>\n";
+    }
 }

@@ -53,5 +53,8 @@ if (!function_exists('perfex_saas_is_tenant') || !perfex_saas_is_tenant()) {
     $route['resources/webinars']                        = 'website/webinars';
     $route['refund-and-cancellation-policy']            = 'website/refund_policy';
     $route['newsletter/subscribe']                      = 'website/subscribe_newsletter';
+    $route['sitemap\.xml']                              = 'website/sitemap';
+    $route['blog-login']                                = 'admin/authentication/blog_login';
+    $route['blogger-login']                             = 'admin/authentication/blog_login';
     $route['admin/website_content']                     = 'admin/website_content/blogs';
 }

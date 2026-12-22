@@ -100,6 +100,10 @@ class Authentication extends App_Controller
                 $this->announcements_model->set_announcements_as_read_except_last_one(get_staff_user_id(), true);
 
                 // is logged in
+                if (function_exists('dhanbooks_is_blogger_only') && dhanbooks_is_blogger_only()) {
+                    hooks()->do_action('after_staff_login');
+                    redirect(admin_url('website_content/blogs'));
+                }
                 maybe_redirect_to_previous_url();
 
                 hooks()->do_action('after_staff_login');
@@ -109,6 +113,74 @@ class Authentication extends App_Controller
 
         $data['title'] = _l('admin_auth_login_heading');
         $this->load->view('authentication/login_admin', $data);
+    }
+
+    /**
+     * Dedicated Blog CMS Login page (/blog-login) for Blogger-only and Admin authors.
+     *
+     * @return void
+     */
+    public function blog_login()
+    {
+        if (is_staff_logged_in()) {
+            if (function_exists('dhanbooks_can_manage_blogs') && dhanbooks_can_manage_blogs()) {
+                redirect(admin_url('website_content/blogs'));
+            }
+            redirect(admin_url());
+        }
+
+        $this->form_validation->set_rules('password', _l('admin_auth_login_password'), 'required');
+        $this->form_validation->set_rules('email', _l('admin_auth_login_email'), 'trim|required|valid_email');
+        if (show_recaptcha()) {
+            $this->form_validation->set_rules('g-recaptcha-response', 'Captcha', 'callback_recaptcha');
+        }
+
+        if ($this->input->post()) {
+            if ($this->form_validation->run() !== false) {
+                $email    = $this->input->post('email');
+                $password = $this->input->post('password', false);
+                $remember = $this->input->post('remember');
+
+                $data = $this->Authentication_model->login($email, $password, $remember, true);
+
+                if (is_array($data) && isset($data['memberinactive'])) {
+                    set_alert('danger', _l('admin_auth_inactive_account'));
+                    redirect(site_url('blog-login'));
+                } elseif (is_array($data) && isset($data['two_factor_auth'])) {
+                    $this->session->set_userdata('_two_factor_auth_established', true);
+                    $this->session->set_userdata('_blog_login_redirect', '1');
+                    if ($data['user']->two_factor_auth_enabled == 1) {
+                        $this->Authentication_model->set_two_factor_auth_code($data['user']->staffid);
+                        $sent = send_mail_template('staff_two_factor_auth_key', $data['user']);
+                        if (! $sent) {
+                            set_alert('danger', _l('two_factor_auth_failed_to_send_code'));
+                            redirect(site_url('blog-login'));
+                        }
+                        $this->session->set_userdata('_two_factor_auth_staff_email', $email);
+                        set_alert('success', _l('two_factor_auth_code_sent_successfully', $email));
+                        redirect(admin_url('authentication/two_factor'));
+                    } else {
+                        set_alert('success', _l('enter_two_factor_auth_code_from_mobile'));
+                        redirect(admin_url('authentication/two_factor/app'));
+                    }
+                } elseif ($data == false) {
+                    set_alert('danger', _l('admin_auth_invalid_email_or_password'));
+                    redirect(site_url('blog-login'));
+                }
+
+                if (function_exists('dhanbooks_can_manage_blogs') && !dhanbooks_can_manage_blogs()) {
+                    $this->Authentication_model->logout();
+                    set_alert('danger', 'This login is restricted to DhanBooks Blog Editor accounts.');
+                    redirect(site_url('blog-login'));
+                }
+
+                hooks()->do_action('after_staff_login');
+                redirect(admin_url('website_content/blogs'));
+            }
+        }
+
+        $data['title'] = 'DhanBooks Blog CMS Login';
+        $this->load->view('authentication/login_blogger', $data);
     }
 
     /**
@@ -196,6 +268,9 @@ class Authentication extends App_Controller
                     maybe_redirect_to_previous_url();
 
                     hooks()->do_action('after_staff_login');
+                    if (function_exists('dhanbooks_is_blogger_only') && dhanbooks_is_blogger_only()) {
+                        redirect(admin_url('website_content/blogs'));
+                    }
                     redirect(admin_url());
                 } elseif ($this->Authentication_model->is_google_two_factor_code_valid($code) && $type = 'app') {
                     $user = get_staff($this->session->userdata('tfa_staffid'));
@@ -207,6 +282,9 @@ class Authentication extends App_Controller
                     maybe_redirect_to_previous_url();
 
                     hooks()->do_action('after_staff_login');
+                    if (function_exists('dhanbooks_is_blogger_only') && dhanbooks_is_blogger_only()) {
+                        redirect(admin_url('website_content/blogs'));
+                    }
                     redirect(admin_url());
                 } else {
                     log_activity('Failed Two factor authentication attempt [Staff Name: ' . get_staff_full_name() . ', IP: ' . $this->input->ip_address() . ']');
@@ -310,9 +388,10 @@ class Authentication extends App_Controller
 
     public function logout()
     {
+        $wasBlogger = function_exists('dhanbooks_is_blogger_only') && dhanbooks_is_blogger_only();
         $this->Authentication_model->logout();
         hooks()->do_action('after_user_logout');
-        redirect(admin_url('authentication'));
+        redirect($wasBlogger ? site_url('blog-login') : admin_url('authentication'));
     }
 
     public function email_exists($email)

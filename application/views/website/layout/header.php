@@ -367,21 +367,17 @@
                 <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-demo-nav db-btn-sm" data-open-demo-modal="1">
                     Book Free Demo
                 </a>
-                <?php if (is_staff_logged_in()) { ?>
-                    <a href="<?= admin_url(); ?>" class="db-btn db-btn-ghost db-btn-sm">
-                        <i class="fa-solid fa-gauge-high"></i> Admin Panel
-                    </a>
-                <?php } elseif (is_client_logged_in()) { ?>
-                    <a href="<?= site_url('clients'); ?>" class="db-btn db-btn-ghost db-btn-sm">
+                <?php if (is_client_logged_in()) { ?>
+                    <a href="<?= site_url('clients'); ?>" class="db-btn db-btn-ghost db-btn-sm db-nav-login">
                         <i class="fa-solid fa-building"></i> Client Portal
                     </a>
                 <?php } else { ?>
-                    <a href="<?= admin_url('authentication'); ?>" class="db-btn db-btn-ghost db-btn-sm">
+                    <a href="<?= site_url('authentication/login'); ?>" class="db-btn db-btn-ghost db-btn-sm db-nav-login">
                         Login
                     </a>
                 <?php } ?>
-                <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold db-btn-sm">
-                    Register <i class="fa-solid fa-arrow-right"></i>
+                <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold db-btn-sm db-nav-cta">
+                    Register <span class="db-nav-cta-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right"></i></span>
                 </a>
             </div>
 
@@ -458,9 +454,15 @@
             <a href="<?= site_url('book-free-demo'); ?>" class="db-btn db-btn-outline" style="flex:1 1 100%;" data-open-demo-modal="1">
                 Book Free Demo
             </a>
-            <a href="<?= is_staff_logged_in() ? admin_url() : admin_url('authentication'); ?>" class="db-btn db-btn-outline" style="flex:1;">
-                <?= is_staff_logged_in() ? 'Admin Panel' : 'Login'; ?>
+            <?php if (is_client_logged_in()) { ?>
+            <a href="<?= site_url('clients'); ?>" class="db-btn db-btn-outline" style="flex:1;">
+                Client Portal
             </a>
+            <?php } else { ?>
+            <a href="<?= site_url('authentication/login'); ?>" class="db-btn db-btn-outline" style="flex:1;">
+                Login
+            </a>
+            <?php } ?>
             <a href="<?= site_url('authentication/register'); ?>" class="db-btn db-btn-gold" style="flex:1;">
                 Register
             </a>

@@ -330,7 +330,7 @@ $meta        = $about_meta ?? [];
                 <p>Reach out to our team for sales inquiries, CA partnerships, Virtual CFO advisory, careers, or technical support.</p>
                 <div class="db-cp-apply-perks">
                     <div><i class="fa-solid fa-building"></i> DhanBooks Technologies Private Limited</div>
-                    <div><i class="fa-regular fa-envelope"></i> support@dhanbooks.in</div>
+                    <div><i class="fa-regular fa-envelope"></i> admin@dhanbooks.com</div>
                     <div><i class="fa-brands fa-whatsapp"></i> +91 90766 90716 (Partner &amp; Demo Desk)</div>
                 </div>
                 <div class="db-cp-apply-alt">

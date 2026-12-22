@@ -9,6 +9,11 @@
                     <a href="<?= admin_url('website_content/blog'); ?>" class="btn btn-primary">
                         <i class="fa-regular fa-plus tw-mr-1"></i> New Blog Post
                     </a>
+                    <?php if (is_admin()) { ?>
+                    <a href="<?= admin_url('website_content/blogger_account'); ?>" class="btn btn-info mleft5">
+                        <i class="fa-solid fa-user-pen tw-mr-1"></i> Blogger Login Account
+                    </a>
+                    <?php } ?>
                     <a href="<?= site_url('resources/blog'); ?>" target="_blank" class="btn btn-default mleft5">
                         <i class="fa-solid fa-arrow-up-right-from-square tw-mr-1"></i> View Public Blog
                     </a>

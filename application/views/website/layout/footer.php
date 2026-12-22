@@ -56,7 +56,7 @@
                 <h4>Company &amp; Contact</h4>
                 <ul>
                     <li><i class="fa-solid fa-building" style="color:#F5C443; width:18px;"></i> DhanBooks Technologies Pvt. Ltd.</li>
-                    <li><a href="mailto:support@dhanbooks.in"><i class="fa-regular fa-envelope" style="color:#F5C443; width:18px;"></i> support@dhanbooks.in</a></li>
+                    <li><a href="mailto:admin@dhanbooks.com"><i class="fa-regular fa-envelope" style="color:#F5C443; width:18px;"></i> admin@dhanbooks.com</a></li>
                     <li><a href="<?= site_url('about-us'); ?>">About Us</a></li>
                     <li><a href="<?= site_url('about/our-mission-and-vision'); ?>">Our Mission &amp; Vision</a></li>
                     <li><a href="<?= site_url('about/leadership-team'); ?>">Leadership Team</a></li>

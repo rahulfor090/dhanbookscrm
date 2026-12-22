@@ -12,15 +12,19 @@
             <div class="tw-overflow-hidden tw-shrink-0">
                 <div id="logo"
                     class="tw-h-[57px] tw-hidden md:tw-flex tw-items-center [&_img]:tw-h-9 [&_img]:tw-w-auto">
-                    <?php $logo = get_admin_header_logo_url(); ?>
+                    <?php $logo = get_admin_header_logo_url();
+                    $logoHref = (function_exists('dhanbooks_is_blogger_only') && dhanbooks_is_blogger_only())
+                        ? admin_url('website_content/blogs')
+                        : hooks()->apply_filters('admin_header_logo_href', admin_url());
+                    ?>
                     <?php if (! $logo) { ?>
                     <a class="logo logo-text tw-text-2xl tw-font-semibold"
-                        href="<?= hooks()->apply_filters('admin_header_logo_href', admin_url()); ?>">
+                        href="<?= $logoHref; ?>">
                         <?= e(get_option('companyname')); ?>
                     </a>
                     <?php } else { ?>
                     <a class="logo"
-                        href="<?= hooks()->apply_filters('admin_header_logo_href', admin_url()); ?>">
+                        href="<?= $logoHref; ?>">
                         <img src="<?= e($logo); ?>"
                             class="img-responsive"
                             alt="<?= e(get_option('companyname')); ?>" />
@@ -28,6 +32,8 @@
                     <?php } ?>
                 </div>
             </div>
+            <?php $isBloggerHeader = function_exists('dhanbooks_is_blogger_only') && dhanbooks_is_blogger_only(); ?>
+            <?php if (!$isBloggerHeader) { ?>
             <div class="tw-flex tw-flex-1 sm:tw-flex-initial">
                 <div id="top_search"
                     class="tw-inline-flex tw-relative dropdown sm:tw-ml-1.5 sm:tw-mr-3 tw-max-w-xl tw-flex-auto tw-group/top-search"
@@ -105,6 +111,12 @@
                     <?php } ?>
                 </ul>
             </div>
+            <?php } else { ?>
+            <div class="tw-flex tw-items-center tw-gap-2 tw-px-3">
+                <span class="label label-info" style="font-size:12px; padding:5px 10px;">Blog CMS Only</span>
+                <a href="<?= site_url('resources/blog'); ?>" target="_blank" class="btn btn-default btn-xs">View Public Blog</a>
+            </div>
+            <?php } ?>
 
             <div class="mobile-menu tw-shrink-0 ltr:tw-ml-4 rtl:tw-mr-4">
                 <button type="button"
@@ -168,6 +180,7 @@
             </div>
 
             <ul class="nav navbar-nav navbar-right -tw-mt-px">
+                <?php if (!$isBloggerHeader) { ?>
                 <?php do_action_deprecated('after_render_top_search', [], '3.0.0', 'admin_navbar_start'); ?>
                 <?php hooks()->do_action('admin_navbar_start'); ?>
                 <?php if (staff_can('view', 'settings')) { ?>
@@ -230,6 +243,7 @@
                     data-placement="bottom">
                     <?php $this->load->view('admin/includes/notifications'); ?>
                 </li>
+                <?php } ?>
 
                 <?php hooks()->do_action('admin_navbar_end'); ?>
             </ul>

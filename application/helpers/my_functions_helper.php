@@ -28,6 +28,59 @@ if (!function_exists('dhanbooks_is_public_saas_site')) {
     }
 }
 
+if (!function_exists('dhanbooks_is_blogger_only')) {
+    /**
+     * Returns true when the current (or given) non-admin staff member is assigned strictly to the Blogger role.
+     *
+     * @param int|null $staff_id
+     * @return bool
+     */
+    function dhanbooks_is_blogger_only($staff_id = null)
+    {
+        $CI = function_exists('get_instance') ? @get_instance() : null;
+        if (!$CI || !isset($CI->db)) {
+            return false;
+        }
+        $sid = $staff_id !== null
+            ? (int) $staff_id
+            : (function_exists('get_staff_user_id') && function_exists('is_staff_logged_in') && is_staff_logged_in() ? (int) get_staff_user_id() : 0);
+        if ($sid <= 0) {
+            return false;
+        }
+        if ($staff_id === null && function_exists('is_admin') && is_admin()) {
+            return false;
+        }
+        $staffTbl = db_prefix() . 'staff';
+        $rolesTbl = db_prefix() . 'roles';
+        $staff    = $CI->db->select('staffid, admin, role')->where('staffid', $sid)->get($staffTbl)->row();
+        if (!$staff || (int) ($staff->admin ?? 0) === 1 || empty($staff->role)) {
+            return false;
+        }
+        $hasSlug = $CI->db->field_exists('role_slug', $rolesTbl);
+        $select  = $hasSlug ? 'roleid, name, role_slug' : 'roleid, name';
+        $role    = $CI->db->select($select)->where('roleid', (int) $staff->role)->get($rolesTbl)->row();
+        if (!$role) {
+            return false;
+        }
+        if ($hasSlug && strtolower(trim((string) ($role->role_slug ?? ''))) === 'blogger') {
+            return true;
+        }
+        return strtolower(trim((string) ($role->name ?? ''))) === 'blogger';
+    }
+}
+
+if (!function_exists('dhanbooks_can_manage_blogs')) {
+    /**
+     * Allow blog management for administrators and dedicated Blogger-role accounts.
+     *
+     * @return bool
+     */
+    function dhanbooks_can_manage_blogs()
+    {
+        return (function_exists('is_admin') && is_admin()) || dhanbooks_is_blogger_only();
+    }
+}
+
 if (!function_exists('dhanbooks_is_raster_image_path')) {
     /**
      * Determine whether an image path or URL points to a raster image format supported by social media crawlers.
@@ -185,7 +238,7 @@ hooks()->add_action('app_admin_assets_added', function () {
 });
 
 hooks()->add_action('before_start_render_dashboard_content', function () {
-    if (!dhanbooks_use_modern_admin_ui()) {
+    if (!dhanbooks_use_modern_admin_ui() || dhanbooks_is_blogger_only()) {
         return;
     }
     $staff_id   = function_exists('get_staff_user_id') ? (int)get_staff_user_id() : 0;
@@ -285,13 +338,31 @@ hooks()->add_action('admin_init', function () {
     if (!dhanbooks_is_public_saas_site()) {
         return;
     }
-    if (!is_admin()) {
+    $CI = &get_instance();
+
+    // Enforce strict blog-only scope for Blogger accounts
+    if (dhanbooks_is_blogger_only()) {
+        $ctrl   = strtolower((string) $CI->router->fetch_class());
+        $method = strtolower((string) $CI->router->fetch_method());
+        $allowedBlogMethods = ['index', 'blogs', 'blog', 'delete_blog'];
+        $allowedStaffMethods = ['edit_profile', 'change_language', 'notifications_check', 'profile'];
+        $isAllowed = (
+            ($ctrl === 'website_content' && in_array($method, $allowedBlogMethods, true))
+            || ($ctrl === 'authentication' && in_array($method, ['logout', 'blog_login'], true))
+            || ($ctrl === 'staff' && in_array($method, $allowedStaffMethods, true))
+            || ($ctrl === 'misc' && in_array($method, ['tinymce_file_browser', 'get_relation_data'], true))
+        );
+        if (!$isAllowed) {
+            redirect(admin_url('website_content/blogs'));
+        }
+    }
+
+    if (!dhanbooks_can_manage_blogs()) {
         return;
     }
-    $CI = &get_instance();
     $CI->app_menu->add_sidebar_menu_item('dhanbooks_website', [
-        'name'     => 'Website Content',
-        'icon'     => 'fa-solid fa-globe',
+        'name'     => dhanbooks_is_blogger_only() ? 'Blog CMS' : 'Website Content',
+        'icon'     => dhanbooks_is_blogger_only() ? 'fa-regular fa-newspaper' : 'fa-solid fa-globe',
         'position' => 35,
     ]);
     $CI->app_menu->add_sidebar_children_item('dhanbooks_website', [
@@ -301,20 +372,29 @@ hooks()->add_action('admin_init', function () {
         'href'     => admin_url('website_content/blogs'),
         'position' => 1,
     ]);
-    $CI->app_menu->add_sidebar_children_item('dhanbooks_website', [
-        'slug'     => 'dhanbooks_faqs',
-        'name'     => 'FAQs',
-        'icon'     => 'fa-regular fa-circle-question',
-        'href'     => admin_url('website_content/faqs'),
-        'position' => 2,
-    ]);
-    $CI->app_menu->add_sidebar_children_item('dhanbooks_website', [
-        'slug'     => 'dhanbooks_help_center',
-        'name'     => 'Help Center (KB)',
-        'icon'     => 'fa-solid fa-book-open',
-        'href'     => admin_url('knowledge_base'),
-        'position' => 3,
-    ]);
+    if (is_admin()) {
+        $CI->app_menu->add_sidebar_children_item('dhanbooks_website', [
+            'slug'     => 'dhanbooks_blogger_account',
+            'name'     => 'Blogger Login Account',
+            'icon'     => 'fa-solid fa-user-pen',
+            'href'     => admin_url('website_content/blogger_account'),
+            'position' => 2,
+        ]);
+        $CI->app_menu->add_sidebar_children_item('dhanbooks_website', [
+            'slug'     => 'dhanbooks_faqs',
+            'name'     => 'FAQs',
+            'icon'     => 'fa-regular fa-circle-question',
+            'href'     => admin_url('website_content/faqs'),
+            'position' => 3,
+        ]);
+        $CI->app_menu->add_sidebar_children_item('dhanbooks_website', [
+            'slug'     => 'dhanbooks_help_center',
+            'name'     => 'Help Center (KB)',
+            'icon'     => 'fa-solid fa-book-open',
+            'href'     => admin_url('knowledge_base'),
+            'position' => 4,
+        ]);
+    }
 });
 
 if (!function_exists('dhanbooks_sidebar_quick_create_items')) {
@@ -326,6 +406,17 @@ if (!function_exists('dhanbooks_sidebar_quick_create_items')) {
      */
     function dhanbooks_sidebar_quick_create_items()
     {
+        if (dhanbooks_is_blogger_only()) {
+            return [
+                [
+                    'perm'  => 'website_blogs',
+                    'label' => 'Blog Post',
+                    'href'  => admin_url('website_content/blog'),
+                    'icon'  => 'fa-regular fa-newspaper',
+                ],
+            ];
+        }
+
         $candidates = [
             ['perm' => 'invoices',      'label' => 'Sales Invoice',        'href' => admin_url('invoices/invoice'),           'icon' => 'fa-solid fa-file-invoice-dollar'],
             ['perm' => 'estimates',     'label' => 'Estimate / Quotation', 'href' => admin_url('estimates/estimate'),         'icon' => 'fa-regular fa-file-lines'],
@@ -382,6 +473,23 @@ if (!function_exists('dhanbooks_group_sidebar_menu')) {
      */
     function dhanbooks_group_sidebar_menu($sidebar_menu)
     {
+        if (dhanbooks_is_blogger_only()) {
+            $blogItems = [
+                dhanbooks_make_sidebar_node('dhanbooks_blogs', 'All Blog Posts', 'fa-regular fa-newspaper', admin_url('website_content/blogs')),
+                dhanbooks_make_sidebar_node('dhanbooks_blog_new', 'New Blog Post', 'fa-solid fa-pen-to-square', admin_url('website_content/blog')),
+                dhanbooks_make_sidebar_node('dhanbooks_public_blog', 'View Public Blog', 'fa-solid fa-globe', site_url('resources/blog')),
+                dhanbooks_make_sidebar_node('dhanbooks_blog_profile', 'My Account / Password', 'fa-solid fa-user-gear', admin_url('staff/edit_profile')),
+            ];
+            $blogItems[2]['href_attributes'] = ['target' => '_blank', 'rel' => 'noopener'];
+            return [
+                [
+                    'key'   => 'blogging',
+                    'title' => 'BLOGGING WORKSPACE',
+                    'items' => $blogItems,
+                ],
+            ];
+        }
+
         $by_slug = [];
         foreach ((array)$sidebar_menu as $item) {
             if ((isset($item['collapse']) && $item['collapse']) && empty($item['children'])) {
@@ -735,7 +843,7 @@ if (!function_exists('dhanbooks_enforce_single_session')) {
         $res = $CI->dhanbooks_security_model->validate_current_session(true);
         if (!$res['valid']) {
             $loginUrl = ($area === 'admin')
-                ? admin_url('authentication?session_expired=another_device')
+                ? (dhanbooks_is_blogger_only() ? site_url('blog-login?session_expired=another_device') : admin_url('authentication?session_expired=another_device'))
                 : site_url('authentication/login?session_expired=another_device');
 
             dhanbooks_set_forced_logout_cookie($res['message']);

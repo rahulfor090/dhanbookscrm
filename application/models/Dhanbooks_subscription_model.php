@@ -13,6 +13,7 @@ class Dhanbooks_subscription_model extends App_Model
     const ROLE_BUSINESS_OWNER = 'Business Owner';
     const ROLE_BUSINESS_USER  = 'Business User';
     const ROLE_ACCOUNTANT     = 'Accountant';
+    const ROLE_BLOGGER        = 'Blogger';
 
     public function __construct()
     {
@@ -270,6 +271,12 @@ class Dhanbooks_subscription_model extends App_Model
                     'warehouses'   => ['view'],
                 ],
             ],
+            'blogger' => [
+                'name'        => self::ROLE_BLOGGER,
+                'permissions' => [
+                    'website_blogs' => ['view', 'create', 'edit', 'delete'],
+                ],
+            ],
         ];
 
         $map = [];
@@ -331,7 +338,7 @@ class Dhanbooks_subscription_model extends App_Model
                     return (string) $role->role_slug;
                 }
                 $nameSlug = strtolower(str_replace(' ', '_', trim((string) $role->name)));
-                if (in_array($nameSlug, ['super_admin', 'admin', 'business_owner', 'business_user', 'accountant'], true)) {
+                if (in_array($nameSlug, ['super_admin', 'admin', 'business_owner', 'business_user', 'accountant', 'blogger'], true)) {
                     return $nameSlug;
                 }
             }

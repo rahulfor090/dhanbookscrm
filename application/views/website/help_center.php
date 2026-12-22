@@ -9,7 +9,7 @@
         <p>Documentation, setup guides, and Knowledge Base articles synced live with Perfex CRM.</p>
 
         <form method="get" action="<?= site_url('resources/help-center'); ?>" class="db-search-box" style="margin-top:24px;">
-            <input type="text" name="q" value="<?= e($search_query ?? ''); ?>" placeholder="Search help articles, setup guides, or topics...">
+            <input type="text" name="q" value="<?= e($search_query ?? ''); ?>" placeholder="Search help articles or topics...">
             <button type="submit" class="db-btn db-btn-gold db-btn-sm">
                 <i class="fa-solid fa-magnifying-glass"></i> Search Docs
             </button>

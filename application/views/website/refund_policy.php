@@ -24,7 +24,7 @@
 
             <h2 style="color:#0B3558; font-size:1.35rem; margin:24px 0 10px;">2. Subscription Cancellation</h2>
             <p>
-                You may cancel your active Dhan Books subscription anytime from your <strong>Client Portal &rarr; My Account</strong> or by contacting our support team at <a href="mailto:support@dhanbooks.in" style="color:#0284C7; font-weight:600;">support@dhanbooks.in</a> prior to your next renewal date.
+                You may cancel your active Dhan Books subscription anytime from your <strong>Client Portal &rarr; My Account</strong> or by contacting our support team at <a href="mailto:admin@dhanbooks.com" style="color:#0284C7; font-weight:600;">admin@dhanbooks.com</a> prior to your next renewal date.
             </p>
             <ul class="db-feature-list" style="margin-top:10px;">
                 <li><i class="fa-solid fa-circle-check"></i><span>Cancellations stop all future automatic renewals immediately.</span></li>
@@ -48,7 +48,7 @@
 
             <h2 style="color:#0B3558; font-size:1.35rem; margin:24px 0 10px;">5. Contact for Billing &amp; Cancellation Support</h2>
             <p style="margin-bottom:24px;">
-                For any billing, GSTIN invoice, cancellation, or refund inquiry, write to <a href="mailto:support@dhanbooks.in" style="color:#0284C7; font-weight:700;">support@dhanbooks.in</a> with your registered email address and invoice number.
+                For any billing, GSTIN invoice, cancellation, or refund inquiry, write to <a href="mailto:admin@dhanbooks.com" style="color:#0284C7; font-weight:700;">admin@dhanbooks.com</a> with your registered email address and invoice number.
             </p>
 
             <div style="padding-top:20px; border-top:1px solid #E2E8F0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
